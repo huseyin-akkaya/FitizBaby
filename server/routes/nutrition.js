@@ -1,3 +1,4 @@
+import {captureDailyTargets,targetHistoryDay,hasRecordedFood} from '../nutrition/target-history.js';
 import {recentProducts} from '../nutrition/recent-products.js';
 import {refreshWeeklyRhythm} from '../nutrition/weekly-rhythm.js';
 import {waterHistory} from '../../src/utils/water.js';
@@ -69,7 +70,8 @@ export function createNutritionRouter(database) {
     if(!dateSchema.safeParse(dates[0]).success)return fail(res,400,'INVALID_HISTORY','Tarih aralığı desteklenen sınırın dışında.');
     const result=await database.query('SELECT key,data FROM user_nutrition WHERE user_id=$1 AND key >= $2 AND key <= $3 ORDER BY key LIMIT 30',[res.locals.userId,'day:'+dates[0],'day:'+end]);
     const waters=await database.query('SELECT key,data FROM user_nutrition WHERE user_id=$1 AND key >= $2 AND key <= $3 ORDER BY key LIMIT 30',[res.locals.userId,'water:'+dates[0],'water:'+end]);
-    res.json({userId:res.locals.userId,history:{...buildHistory(result.rows,end,count),water:waterHistory(waters.rows,dates)}});
+    const targets=await database.query('SELECT key,data FROM user_nutrition WHERE user_id=$1 AND key >= $2 AND key <= $3 ORDER BY key LIMIT 30',[res.locals.userId,'target-day:'+dates[0],'target-day:'+end]);
+    res.json({userId:res.locals.userId,history:{...buildHistory(result.rows,end,count,targets.rows),water:waterHistory(waters.rows,dates)}});
   });
   router.get('/recent-products',(req,res)=>recentProducts(database,req,res));
   router.get('/:key',async (req,res) => {
@@ -113,10 +115,13 @@ export function createNutritionRouter(database) {
       const result = old
         ? await client.query('UPDATE user_nutrition SET data=$3,revision=$4,updated_at=NOW() WHERE user_id=$1 AND key=$2 RETURNING data,revision',[userId,key,JSON.stringify(data),randomUUID()])
         : await client.query('INSERT INTO user_nutrition (user_id,key,data) VALUES ($1,$2,$3) RETURNING data,revision',[userId,key,JSON.stringify(data)]);
+      if(key==='targets')await captureDailyTargets(client,userId,{day:targetHistoryDay(),force:true,source:'target-change'});
+      if(!importing&&key.startsWith('day:')&&hasRecordedFood(data))await captureDailyTargets(client,userId,{day:key.slice(4),source:'day-save'});
       await client.query('COMMIT');
       res.json({ userId,imported:importing,document:document(key,result.rows[0]) });
     } catch (error) {
       await client.query('ROLLBACK').catch(() => {});
+      if(error.message==='TARGET_HISTORY_LIMIT')return fail(res,409,'TARGET_HISTORY_LIMIT','Hedef geçmişinde 3660 günlük teknik kayıt sınırına ulaşıldı. Hiçbir değişiklik kaydedilmedi.');
       if(error.message==='UNIT_CHANGED')return fail(res,409,'UNIT_CHANGED','Ürünün ölçü birimi değişmiş. Sayfayı yenileyip ürünü yeniden seç; miktarını kontrol et.');
       if(error.message==='LABEL_CHANGED')return fail(res,409,'LABEL_CHANGED','Ürün bilgisi değişti. Sayfayı yenileyip yeni değerleri tekrar kontrol et.');
       if (['INVALID_ENTRY','PRODUCT_MISSING'].includes(error.message)) return fail(res,400,error.message,'Öğün ürünü bulunamadı veya kayıt kimliği geçersiz. Ürünü önce hesabına aktar; mevcut öğün taslağın korundu.');

@@ -1,3 +1,4 @@
+import {captureDailyTargets,hasRecordedFood} from './target-history.js';
 import {randomUUID} from 'node:crypto';
 import {z} from 'zod';
 import {dateSchema,getSchema} from './schema.js';
@@ -33,6 +34,7 @@ export async function copyDay(database,req,res){
   if(!copied){await client.query('ROLLBACK');return res.json({userId,copied,skipped,document:{key:targetKey,data:target?.data??null,revision:target?.revision??null}});}
   if(!target){const count=await client.query("SELECT COUNT(*)::int AS count FROM user_nutrition WHERE user_id=$1 AND key LIKE 'day:%'",[userId]);if(count.rows[0].count>=3660){await client.query('ROLLBACK');return fail(res,409,'DAY_LIMIT','Hesap başına 3660 günlük kayıt sınırı var.');}}
   const result=target?await client.query('UPDATE user_nutrition SET data=$3,revision=$4,updated_at=NOW() WHERE user_id=$1 AND key=$2 RETURNING data,revision',[userId,targetKey,JSON.stringify(next),randomUUID()]):await client.query('INSERT INTO user_nutrition(user_id,key,data) VALUES($1,$2,$3) RETURNING data,revision',[userId,targetKey,JSON.stringify(next)]);
+  if(hasRecordedFood(next))await captureDailyTargets(client,userId,{day:input.targetDay,source:'copy-day'});
   await client.query('COMMIT');return res.json({userId,copied,skipped,document:{key:targetKey,...result.rows[0]}});
- }catch(error){await client.query('ROLLBACK').catch(()=>{});throw error;}finally{client.release();}
+ }catch(error){await client.query('ROLLBACK').catch(()=>{});if(error.message==='TARGET_HISTORY_LIMIT')return fail(res,409,'TARGET_HISTORY_LIMIT','Hedef geçmişinde gün sınırına ulaşıldı. Kopyalama kaydedilmedi.');throw error;}finally{client.release();}
 }
