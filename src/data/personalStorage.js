@@ -182,3 +182,8 @@ export function loadRecentProducts(end){
  const promise=request('/recent-products?end='+encodeURIComponent(end)).then(result=>result.recent).finally(()=>{if(current===version&&inFlight.get(key)===promise)inFlight.delete(key);});
  inFlight.set(key,promise);return promise;
 }
+
+export async function applySavedRecipe(day,recipeId,recipeRevision,revision,meal,portions,preview){
+ if(state.docs.recipes?.revision!==recipeRevision||state.docs['day:'+day]?.revision!==revision)throw new Error('Tarif veya günlük kayıt değişti; önce yenileyip kontrol et.');
+ return commitSavedAction(['recipes','day:'+day],()=>request('/recipes/apply','POST',{day,recipeId,recipeRevision,revision,meal,portions,preview}));
+}

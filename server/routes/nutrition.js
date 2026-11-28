@@ -1,3 +1,4 @@
+import {freezePersonalRecipes,applyPersonalRecipe} from '../nutrition/personal-recipes.js';
 import {captureDailyTargets,targetHistoryDay,hasRecordedFood} from '../nutrition/target-history.js';
 import {recentProducts} from '../nutrition/recent-products.js';
 import {refreshWeeklyRhythm} from '../nutrition/weekly-rhythm.js';
@@ -54,6 +55,7 @@ export function createNutritionRouter(database) {
   const router = Router();
   router.use(requireAccount(database));
   router.use(express.json({ limit: '256kb', strict: true }));
+  router.post('/recipes/apply',(req,res)=>applyPersonalRecipe(database,req,res));
   router.post('/rhythm',(req,res)=>refreshWeeklyRhythm(database,req,res));
   router.post('/copy-day',(req,res)=>copyDay(database,req,res));
   router.get('/',async (req,res) => {
@@ -81,7 +83,7 @@ export function createNutritionRouter(database) {
   });
   async function save(req,res,importing) {
     const key = req.params.key;
-    if(importing&&(['onboarding','meals','water-settings'].includes(key)||key.startsWith('water:')))return invalid(res);
+    if(importing&&(['onboarding','meals','recipes','water-settings'].includes(key)||key.startsWith('water:')))return invalid(res);
     if (!keySchema.safeParse(key).success) return invalid(res);
     const body = (importing ? importSchema : bodySchema).safeParse(req.body);
     if (!body.success) return invalid(res);
@@ -109,6 +111,7 @@ export function createNutritionRouter(database) {
       if(refresh&&(!key.startsWith('day:')||!Object.values(old?.data??{}).flat().some(entry=>entry.id===refresh.entryId)||!Object.values(parsed.data).flat().some(entry=>entry.id===refresh.entryId))){await client.query('ROLLBACK');return invalid(res);}
       let data = parsed.data;
       if(key.startsWith('water:')){const previous=new Map((old?.data?.entries??[]).map(item=>[item.id,item]));for(const entry of data.entries)entry.at=previous.get(entry.id)?.at??new Date().toISOString();}
+      if(key==='recipes')data=await freezePersonalRecipes(client,userId,data,old?.data);
       if(key==='meals'){const all={breakfast:data.items.flatMap(item=>item.entries),lunch:[],dinner:[],snacks:[]},prior={breakfast:old?.data?.items?.flatMap(item=>item.entries)??[]};await freezeEntries(client,userId,all,prior,false);}
       if (key.startsWith('day:')) data = await freezeEntries(client,userId,data,old?.data,importing,refresh,reference);
       if (Buffer.byteLength(JSON.stringify(data),'utf8') > 140000) { await client.query('ROLLBACK'); return invalid(res); }

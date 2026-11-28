@@ -335,3 +335,16 @@ Geçmiş/gelecek tarihli gün düzenleme ve eski öğün içe aktarma mevcut hed
 İlerlemem’de hedef çizgileri açılıp kapatılabilir. Tabloda her günün kendi hedefi, yüzde ve farkı gösterilir. Hedef geçmişi olmayan, öğün kaydı olmayan, hedefi boş/sıfır olan veya ilgili besin bilgisi eksik günlerde yüzde/fark hesaplanmaz. Gerçek sıfır tüketim kaydı, pozitif hedef varsa yüzde 0 olarak karşılaştırılabilir. Grafik aynı dönemin görünür değer ve hedefleriyle ortak ölçek kullanır. Gün ayrıntısı kaydedilmiş hedefleri gösterir. Filiz yalnızca hedef ve besin bilgisi bilinen kayıt günlerine dayanan sayısal notlar verir; sağlık sonucu çıkarmaz.
 
 012_daily_target_history.sql mevcut kayıtları değiştirmeden ayrılmış hedef belge türünü ekler; bu bilgisayarda uygulanmıştır. Yeni kurulumda node server/db/migrate.js çalıştırılır. Hesaba özel hedef belgeleri mevcut veri dışa aktarma, hesap silme ve şifreli yedek/geri yükleme kapsamındadır. Geçmişi görüntülemek hedef verisi yazmaz veya açık taslakları değiştirmez.
+
+
+## Kendi tariflerim
+
+Kayıtlı öğünlerim sayfası iki sekmeye ayrılır: mevcut öğün şablonları ve Kendi tariflerim. Sekmeler arasında açık düzenleme taslakları korunur. Kullanıcı en fazla 10 tarif, tarif başına 20 farklı ürün malzemesi ve 1–50 tam porsiyon tanımlar. Her malzeme için etiketin g/ml biriminde toplam 0,1–100000 miktar girilir. Toplam ve bir porsiyonun yaklaşık kalori/makroları gösterilir; bilinmeyen besinler sıfır sayılmaz. Malzeme verisi tamamen bilinmiyorsa ilgili besin Bilgi yok olarak görünür.
+
+Önizlemede 0,1–50 porsiyon, tarih ve öğün seçilir. Malzemeler miktar × yenilen porsiyon / tarif porsiyon sayısı ile ölçeklenir. Pişirme kaybı, yağ emilimi veya gram/ml dönüşümü tahmin edilmez. Tek onayla malzemeler günlük öğüne ayrı satırlar olarak kaydedilir. Aynı malzemeler bu öğünde varsa işlem tümüyle durur; mevcut miktarlar sessizce değiştirilmez. Malzemelerden biri silinmişse veya ölçüsü değişmişse önce tarif düzeltilir. Güncel ölçüyü kullan seçimi miktarı boşaltır; kullanıcı yeni değeri açıkça girer.
+
+Tarif tanımları hesaba özel recipes belgesinde saklanır. POST /api/v1/nutrition/recipes/apply sunucuda mevcut tarif sürümünü, günlük sürümü, oturumu, hesap sahipliğini, katalog erişimini ve onaylanan etiket önizlemesini denetler. Tarayıcıdan besin toplamı kabul edilmez; sunucu güncel ürünlerle kendi snapshotlarını üretir. Önizlemeden sonra etiket değişmişse yeniden önizleme istenir. Günlük 100 ürün, kayıt boyutu ve gün sınırları geçerlidir. Eşzamanlı/tekrarlı istekler günlük revision ile korunur; tüm malzemeler ve varsa günlük hedef aynı transaction içinde kaydedilir. Geçmiş günlere güncel hedef yazılmaz.
+
+Tarifi değiştirmek veya silmek eski öğün miktarlarını ve etiket snapshotlarını değiştirmez. Kullanılamayan ürünlü değişmemiş tarifler, diğer tariflerin eklenmesini/silinmesini engellemez. Tarif içe aktarma kapalıdır; kullanıcı ürünlerinin önce hesaba aktarılmış olması gerekir. Veri dışa aktarma, hesap silme ve şifreli yedekleme tarifleri kapsar. 013_personal_recipes.sql yalnızca yeni belge türünü ekler; mevcut kayıtları korur. Güncelleme komutu node server/db/migrate.js; bu bilgisayarda uygulanmıştır. Yeni paket gerekmez.
+
+Asistan geliştirmesi için kullanıcı onayını her bölüme bağlayan görev belgesi: [Claude yapay zekâ asistanı devir dosyası](docs/CLAUDE_AI_ASSISTANT_HANDOFF.md).
