@@ -1,24 +1,114 @@
-import {useId,useState} from 'react';
+import {useId,useMemo,useState} from 'react';
 import {getProductHealth,healthNumber,nutrientLabels,portionNutrition} from '../utils/productHealth.js';
 import './ProductHealth.css';
 
 function LabelSources({product}){
   const sources=[['Besin etiketi',product.nutritionSource],['İçerik etiketi',product.ingredientSource]];
-  return <div className="evidence-label-sources">{sources.map(([label,source])=><p key={label}><strong>{label}:</strong> {source?.url?<a href={source.url} target="_blank" rel="noreferrer">{source.label||'Etiket kaynağını aç'}</a>:'Kaynak bağlantısı yok'}{source?.checkedAt&&<span> · Kayıtlı kontrol tarihi: {source.checkedAt}</span>}</p>)}</div>;
+  return <div className="evidence-label-sources">{sources.map(([label,source])=><p key={label}>
+    <strong>{label}:</strong> {source?.url?<a href={source.url} target="_blank" rel="noreferrer">{source.label||'Etiket kaynağını aç'}</a>:'Kaynak bağlantısı yok'}
+    {source?.checkedAt&&<span> · Kayıtlı kontrol tarihi: {source.checkedAt}</span>}
+  </p>)}</div>;
 }
-function Finding({item,product}){
-  return <article className="evidence-finding"><h4>{item.title}</h4><p>{item.text}</p><details><summary>Bu yoruma nasıl vardık?</summary><div className="evidence-proof"><p><strong>Etikette gördüğümüz:</strong> {item.observation}</p><LabelSources product={product}/><p><strong>Değerlendirmenin sınırı:</strong> {item.limitation}</p><p className="evidence-kicker">RESMÎ BİLİMSEL / KAMUSAL DAYANAK</p>{item.sources.map(source=><div className="evidence-source" key={source.url}><a href={source.url} target="_blank" rel="noreferrer">{source.authority}</a><p>{source.title}</p><p>İlgili bölüm: {source.section}</p><small>{source.kind} · Bağlantı ve kapsam kontrolü: {item.checkedAt}</small></div>)}<p className="evidence-note">Kaynaklar genel kanıtı açıklar; bu marka veya ürünün kurumlarca test edildiği ya da onaylandığı anlamına gelmez.</p></div></details></article>;
+
+function Proof({item,product}){
+  return <details className="evidence-citation">
+    <summary>Gerekçe ve resmî kaynaklar</summary>
+    <div className="evidence-proof">
+      <p><strong>Etikette gördüğümüz:</strong> {item.observation}</p>
+      <LabelSources product={product}/>
+      {item.sources.map(source=><div className="evidence-source" key={source.url}>
+        <a href={source.url} target="_blank" rel="noreferrer">{source.authority}</a>
+        <p>{source.title}</p><p>İlgili bölüm: {source.section}</p>
+        <small>{source.kind} · Kaynak inceleme tarihi: {item.checkedAt}</small>
+      </div>)}
+      <p className="evidence-note">Bu kaynaklar genel kanıtı açıklar; marka veya ürünün kurumlarca onaylandığı anlamına gelmez.</p>
+    </div>
+  </details>;
 }
+
+function Finding({item,product,hint}){
+  return <details className="evidence-finding evidence-compact-finding">
+    <summary>
+      <span><span className="evidence-finding-title">{item.title}</span>{hint&&<small className="evidence-allergen-hint">{hint}</small>}</span>
+      <span className="evidence-row-chevron" aria-hidden="true">⌄</span>
+    </summary>
+    <div className="evidence-finding-body">
+      <p>{item.text}</p><p className="evidence-note">{item.limitation}</p>
+      <Proof item={item} product={product}/>
+    </div>
+  </details>;
+}
+
+const shortList=items=>items.slice(0,3).join(', ')+(items.length>3?' +'+(items.length-3):'');
+
 export default function ProductHealth({product}){
   const id=useId(),[amount,setAmount]=useState('100');
-  const result=getProductHealth(product),portion=portionNutrition(product,amount),unit=product.serving==='100 ml'?'ml':'g';
-  const groups=[['Etikete dayalı katkılar',result.benefits,'benefits','Bu ölçütlerle kaynaklı bir katkı açıklaması oluşturmak için yeterli veri yok.'],['Olası riskler ve dikkat noktaları',result.cautions,'cautions','Mevcut verilerden bu kurallarla bir dikkat noktası çıkarılmadı. Bu sonuç herkes için uygunluk veya risksizlik garantisi değildir.'],['İçeriği anlamak',result.context,'context','']];
-  return <section className="product-evidence" id="content-analysis" aria-labelledby={id}>
-    <header className="evidence-header"><p className="evidence-kicker">FİTİZBABY İÇERİK ÖZETİ</p><h2 id={id}>Ne yiyorsun, neye dayanıyoruz?</h2><p>Etiket bilgisini, resmî kaynakların söylediğiyle birlikte keşfet. Her yorumun gerekçesini açabilirsin.</p><div className="evidence-chips"><span>{product.userProvided?'Kullanıcı beyanı':'Katalog etiketi'}</span><span>{result.missing.length?result.missing.length+' besin alanı bilinmiyor':'8 besin alanı mevcut'}</span><span>Kaynaklı açıklamalar</span></div></header>
-    <p className="evidence-note">Bu bölüm genel bilgilendirmedir. Etiketin doğruluğu, tüketim miktarı, sıklığı ve kişisel durum önemlidir. Kurum bağlantıları ürüne verilmiş bir onay değildir.{product.userProvided?' Kullanıcı bilgilerinin doğruluğu bağımsız doğrulanmadı.':''}</p>
-    <div className="evidence-overview"><div><h3>Alerjen beyanı</h3><p><strong>İçerir:</strong> {result.contains.join(', ')||'Beyan belirtilmemiş'}</p><p><strong>Eser miktar:</strong> {result.traces.join(', ')||(product.allergenInfo?.mayContain===null||!product.allergenInfo?'Bilgi yok':'Kaynakta ayrı bir uyarı listelenmemiş')}</p><p className="evidence-note">Boş beyan, alerjen içermediği anlamına gelmez. Güncel ambalajı kontrol et.</p></div><div><h3>Etiketin izi</h3><LabelSources product={product}/><p className="evidence-note">Bir bağlantının bulunması, etiketin bağımsız doğrulandığını göstermez.</p></div></div>
-    <section className="evidence-portion" aria-label="Benim porsiyonum"><div><h3>Benim porsiyonum</h3><p>Miktarı değiştir, etiketteki değerlerin porsiyonuna yansımasını gör.</p></div><label>Miktar ({unit})<input type="number" inputMode="decimal" min="0.1" max="100000" step="any" value={amount} onChange={event=>setAmount(event.target.value)} disabled={!result.validUnit}/></label>{!portion?<p role="alert">Geçerli bir etiket referansı ve 0’dan büyük, en fazla 100000 {unit} miktar gerekli.</p>:<dl aria-live="polite">{Object.entries(nutrientLabels).map(([key,label])=><div key={key}><dt>{label}</dt><dd>{portion[key]===null?'Bilinmiyor':healthNumber(portion[key])+' '+(key==='calories'?'kcal':'g')}</dd></div>)}</dl>}<p className="evidence-note">100 g/ml sınıflaması porsiyon değişince değişmez. Porsiyon hesabı kişisel güvenli miktar veya alerji güvenliği hesaplamaz.</p></section>
-    <div className="evidence-groups">{groups.map(([title,items,style,fallback])=>items.length||fallback?<section key={style} className={'evidence-group '+style}><h3>{title}</h3>{items.length?items.map(item=><Finding key={item.id} item={item} product={product}/>):<p>{fallback}</p>}</section>:null)}</div>
-    <details className="evidence-method"><summary>Yöntem ve bilmediğimiz noktalar</summary><p>Eksik değerler sıfıra çevrilmez. Toplam şekerden ilave şeker miktarı çıkarılmaz. Sıvılara katı gıda eşikleri uygulanmaz. İçerik adı veya E kodu tek başına zarar sayılmaz. Etiket, katkı dozu veya kişisel hastalık riski hakkında yeterli bilgi sağlamayabilir.</p>{result.missing.length>0&&<p>Bilinmeyen besinler: {result.missing.map(key=>nutrientLabels[key]).join(', ')}.</p>}<p>Bu özet ürünün bütün olası yarar ve risklerini kapsamaz; tanı veya kişisel tıbbi öneri sunmaz. Kaynak kapsamı kontrolü: {result.checkedAt}. Değerlendirme sürümü: {result.version}.</p></details>
+  const result=useMemo(()=>getProductHealth(product),[product]);
+  const portion=portionNutrition(product,amount),unit=product.serving==='100 ml'?'ml':'g';
+  const cautions=[...result.cautions.filter(item=>item.id==='allergy'),...result.cautions.filter(item=>item.id!=='allergy')];
+  const allergenHint=result.contains.length||result.traces.length?'İçerir: '+(shortList(result.contains)||'Beyan belirtilmemiş')+' · Eser miktar: '+(shortList(result.traces)||'Bilgi yok'):'';
+
+  return <section className="product-evidence evidence-compact" id="content-analysis" aria-labelledby={id}>
+    <header className="evidence-header">
+      <p className="evidence-kicker">FİTİZBABY İÇERİK ÖZETİ</p>
+      <h2 id={id}>Kısaca dikkat noktaları</h2>
+      <p>Ayrıntı için bir başlığa dokun.</p>
+      {(product.userProvided||result.missing.length>0||!allergenHint)&&<div className="evidence-chips">
+        {product.userProvided&&<span>Kullanıcı beyanı</span>}
+        {result.missing.length>0&&<span>{result.missing.length} besin alanı bilinmiyor</span>}
+        {!allergenHint&&<span>Alerjen bilgisi eksik</span>}
+      </div>}
+    </header>
+
+    <div className="evidence-risk-list" aria-label="Dikkat başlıkları">
+      {cautions.length?cautions.map(item=><Finding key={item.id} item={item} product={product} hint={item.id==='allergy'?allergenHint:null}/>):
+        <p className="evidence-empty">Bu verilerle belirli bir dikkat noktası çıkarılmadı. Bu, risksizlik garantisi değildir.</p>}
+    </div>
+    <p className="evidence-brief-note">Etikete dayalı genel bilgi; kişisel sağlık değerlendirmesi değildir.</p>
+
+    <div className="evidence-more-grid">
+      <details className="evidence-more">
+        <summary>Katkıları gör</summary>
+        <div className="evidence-more-body">
+          {result.benefits.length?result.benefits.map(item=><Finding key={item.id} item={item} product={product}/>):
+            <p>Kaynaklı bir katkı açıklaması oluşturmak için yeterli veri yok.</p>}
+        </div>
+      </details>
+      <details className="evidence-more">
+        <summary>İçerik notları</summary>
+        <div className="evidence-more-body">
+          {result.context.length?result.context.map(item=><Finding key={item.id} item={item} product={product}/>):
+            <p>Bu etiket için ek bir içerik notu bulunmuyor.</p>}
+        </div>
+      </details>
+      <details className="evidence-more">
+        <summary>Porsiyon hesabı</summary>
+        <section className="evidence-portion" aria-label="Benim porsiyonum">
+          <div><h3>Benim porsiyonum</h3><p>Miktarı değiştir, etiketteki değerlerin porsiyonuna yansımasını gör.</p></div>
+          <label>Miktar ({unit})<input type="number" inputMode="decimal" min="0.1" max="100000" step="any" value={amount} onChange={event=>setAmount(event.target.value)} disabled={!result.validUnit}/></label>
+          {!portion?<p role="alert">Geçerli bir etiket referansı ve 0’dan büyük, en fazla 100000 {unit} miktar gerekli.</p>:
+            <dl aria-live="polite">{Object.entries(nutrientLabels).map(([key,label])=><div key={key}>
+              <dt>{label}</dt><dd>{portion[key]===null?'Bilinmiyor':healthNumber(portion[key])+' '+(key==='calories'?'kcal':'g')}</dd>
+            </div>)}</dl>}
+          <p className="evidence-note">100 g/ml sınıflaması porsiyon değişince değişmez. Porsiyon hesabı kişisel güvenli miktar veya alerji güvenliği hesaplamaz.</p>
+        </section>
+      </details>
+      <details className="evidence-more evidence-method">
+        <summary>Kaynaklar ve yöntem</summary>
+        <div className="evidence-more-body">
+          <h3>Alerjen beyanı</h3>
+          <p><strong>İçerir:</strong> {result.contains.join(', ')||'Beyan belirtilmemiş'}</p>
+          <p><strong>Eser miktar:</strong> {result.traces.join(', ')||(product.allergenInfo?.mayContain===null||!product.allergenInfo?'Bilgi yok':'Kaynakta ayrı bir uyarı listelenmemiş')}</p>
+          <p>Boş beyan, alerjen içermediği anlamına gelmez. Güncel ambalajı kontrol et.</p>
+          <h3>Etiketin izi</h3><LabelSources product={product}/>
+          <p>Bir bağlantının bulunması, etiketin bağımsız doğrulandığını göstermez.{product.userProvided?' Kullanıcı bilgilerinin doğruluğu bağımsız doğrulanmadı.':''}</p>
+          <h3>Yöntem ve bilmediğimiz noktalar</h3>
+          <p>Eksik değerler sıfıra çevrilmez. Toplam şekerden ilave şeker miktarı çıkarılmaz. Sıvılara katı gıda eşikleri uygulanmaz. İçerik adı veya E kodu tek başına zarar sayılmaz.</p>
+          {result.missing.length>0&&<p>Bilinmeyen besinler: {result.missing.map(key=>nutrientLabels[key]).join(', ')}.</p>}
+          <p>Bu özet bütün olası yarar ve riskleri kapsamaz; tanı veya kişisel tıbbi öneri sunmaz. Etki, miktar ve kişisel duruma bağlıdır.</p>
+          <p className="evidence-note">Kaynak inceleme tarihi: {result.checkedAt} · Değerlendirme sürümü: {result.version}</p>
+        </div>
+      </details>
+    </div>
   </section>;
 }

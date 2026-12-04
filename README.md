@@ -359,3 +359,6 @@ Porsiyon alanı bilinen 100 g/ml değerlerini ölçekler; bilinmeyenler sıfır 
 İlk katalog güncellemesinde Alpro Şekersiz Badem İçeceği 1 L üretici verisi ve yerel resmî görseliyle eklendi; katalog 24 üründür. Alpro Original ve İçim Süzme Yoğurt’un üretici sayfasında bulunan eksik alanları tamamlandı. Eski günlük besin snapshotları korunur. Toplu katalog, barkod/OCR ve ortak katkı inceleme kuyruğu henüz uygulanmadı.
 
 Kaynak ve yayın kuralları: [İçerik analizi dayanakları](docs/CONTENT_ANALYSIS_SOURCES.md). `npm run test:content` miktar/eşik/birim/bilinmeyen değer ve yanlış eşleşme denemelerini; `npm run catalog:audit` kategori kapsamını ve yerel katalog bütünlüğünü kontrol eder. Yeni paket veya veritabanı migration’ı gerekmez.
+
+
+İçerik özetinin ilk görünümü kısa dikkat başlıklarından oluşur. Başlık açılınca açıklama ve sınırlar, “Gerekçe ve resmî kaynaklar” açılınca kanıt zinciri görünür. Katkılar, içerik notları, porsiyon hesabı ve yöntem varsayılan kapalıdır. Bildirilen alerjen adları ve eksik veri işareti ilk görünümde korunur; ürün değişince açık detaylar ve porsiyon alanı sıfırlanır. Karşılaştırmada da dikkat noktaları önce, katkılar isteğe bağlı gösterilir. Bilimsel kurallar ve hesaplar değiştirilmemiştir.

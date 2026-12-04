@@ -8,6 +8,10 @@ Etiket bulgusu → tanımlı kural → doğrudan ilgili resmî kaynak → yorumu
 
 Üretici/satıcı sayfası ürünün bileşimini belgeleyebilir; sağlık etkisini kanıtlamak için yeterli değildir. WHO/EFSA gibi bir kaynak da ürün etiketinin doğruluğunu kanıtlamaz. Arayüz bu iki kanıt türünü ayrı gösterir. Kullanıcı beyanı ayrıca belirtilir.
 
+## Bilginin isteğe bağlı açılması
+
+İlk ekranda dikkat başlıkları, varsa alerjen adları ve eksik bilgi işareti görünür. Bir başlık kısa açıklamayı ve kapsam sınırını açar; onun altındaki “Gerekçe ve resmî kaynaklar” etiket gözlemini ve kaynakları açar. Porsiyon, katkılar, içerik notları ve yöntem ayrıca açılır. Ayrıntılar kaldırılmaz ve ürün değişince önceki açık durum taşınmaz.
+
 ## Kural ve resmî dayanak eşlemesi
 
 | Kural | Etikette aranan koşul | Resmî kaynak ve kapsam |
