@@ -14,6 +14,7 @@ function Finding({item,result}){
         İçerir: {shortList(result.contains)||'Beyan belirtilmemiş'}
         {' · '}Eser miktar: {shortList(result.traces)||'Kaynakta bildirilmemiş'}
       </span>}
+      {item.id==='heat-process'&&<span className="mt-1 block text-sm font-normal">Koşula bağlı; üründe ölçülmedi</span>}
     </summary>
     <p className="mt-2 text-sm">{item.text}</p>
     <p className="mt-2 text-sm">{item.limitation}</p>

@@ -3,7 +3,7 @@ import {getProductHealth,healthNumber,nutrientLabels,portionNutrition} from '../
 import './ProductHealth.css';
 
 function LabelSources({product}){
-  const sources=[['Besin etiketi',product.nutritionSource],['İçerik etiketi',product.ingredientSource]];
+  const sources=[['Besin etiketi',product.nutritionSource],['İçerik etiketi',product.ingredientSource],...(product.processingInfo?.source?[['İşlem bilgisi',product.processingInfo.source]]:[])];
   return <div className="evidence-label-sources">{sources.map(([label,source])=><p key={label}>
     <strong>{label}:</strong> {source?.url?<a href={source.url} target="_blank" rel="noreferrer">{source.label||'Etiket kaynağını aç'}</a>:'Kaynak bağlantısı yok'}
     {source?.checkedAt&&<span> · Kayıtlı kontrol tarihi: {source.checkedAt}</span>}
@@ -61,7 +61,7 @@ export default function ProductHealth({product}){
     </header>
 
     <div className="evidence-risk-list" aria-label="Dikkat başlıkları">
-      {cautions.length?cautions.map(item=><Finding key={item.id} item={item} product={product} hint={item.id==='allergy'?allergenHint:null}/>):
+      {cautions.length?cautions.map(item=><Finding key={item.id} item={item} product={product} hint={item.id==='allergy'?allergenHint:item.id==='heat-process'?'Koşula bağlı; üründe ölçülmedi':null}/>):
         <p className="evidence-empty">Bu verilerle belirli bir dikkat noktası çıkarılmadı. Bu, risksizlik garantisi değildir.</p>}
     </div>
     <p className="evidence-brief-note">Etikete dayalı genel bilgi; kişisel sağlık değerlendirmesi değildir.</p>

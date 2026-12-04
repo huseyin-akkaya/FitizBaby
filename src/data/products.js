@@ -36,7 +36,8 @@ export const products = [
       "label": "Üretici / satıcı besin etiketi",
       "url": "https://www.pinarprotein.com/bir-litre-pinar-protein-sade-sut",
       "checkedAt": "2026-11-07"
-    }
+    },
+    "nutritionKind": "drink"
   },
   {
     "id": 2,
@@ -206,7 +207,8 @@ export const products = [
     },
     "saturatedFat": 0.1,
     "fiber": 0.2,
-    "salt": 0.14
+    "salt": 0.14,
+    "nutritionKind": "drink"
   },
   {
     "id": 6,
@@ -457,7 +459,8 @@ export const products = [
       "label": "Üretici / satıcı besin etiketi",
       "url": "https://www.a101.com.tr/kapida/su-icecek/altinkilic-sade-kefir-1-l_p-12000353",
       "checkedAt": "2026-11-07"
-    }
+    },
+    "nutritionKind": "drink"
   },
   {
     "id": 12,
@@ -476,11 +479,11 @@ export const products = [
     "description": "Nohut bazlı çıtır atıştırmalık; porsiyon ve besin değerleri için ambalaj bilgisini kontrol edin.",
     "ingredients": [
       "Nohut unu (%59)",
-      "Ayçiçek yağı",
-      "Zeytinyağı",
-      "Ege baharatlı çeşni (%7) (kekik, domates, zeytin, sarımsak, maydanoz, maya ekstraktı)",
       "Pirinç unu",
       "Pirinç irmiği",
+      "Ayçiçek yağı",
+      "Ege baharatlı çeşni (%7) (kekik, domates, siyah zeytin, sarımsak, maydanoz)",
+      "Zeytinyağı",
       "Tuz"
     ],
     "allergenInfo": {
@@ -493,13 +496,26 @@ export const products = [
     "ingredientSource": {
       "label": "Züber resmi ürün sayfası",
       "url": "https://www.zuber.com/collections/cipsler/products/zuber-noutos-nohut-cipsi-ege-baharatli-55-gr-x-15-adet",
-      "checkedAt": "2026-09-28"
+      "checkedAt": "2026-12-04"
     },
     "nutritionSource": {
-      "label": "Üretici / satıcı besin etiketi",
+      "label": "Züber resmî besin tablosu · 100 g satıcı etiketiyle karşılaştırıldı",
       "url": "https://www.zuber.com/collections/cipsler/products/zuber-noutos-nohut-cipsi-ege-baharatli-55-gr-x-15-adet",
-      "checkedAt": "2026-11-07"
-    }
+      "checkedAt": "2026-12-04"
+    },
+    "saturatedFat": 2.8,
+    "fiber": 7.2,
+    "salt": 1.51,
+    "processingInfo": {
+      "method": "baked",
+      "temperatureC": null,
+      "source": {
+        "label": "Züber üretici sayfası · fırınlama beyanı",
+        "url": "https://www.zuber.com/collections/cipsler/products/zuber-noutos-nohut-cipsi-ege-baharatli-55-gr-x-15-adet",
+        "checkedAt": "2026-12-04"
+      }
+    },
+    "nutritionNote": "Besin tablosu üretici sayfasından, 100 g referansı Özel Beslenme satıcı etiketiyle karşılaştırıldı. İçerikte üreticinin güncel listesi esas alındı; satıcı listesindeki reçete farklı olabilir. Güncel ambalajı kontrol edin."
   },
   {
     "id": 13,
@@ -537,13 +553,14 @@ export const products = [
     "ingredientSource": {
       "label": "Doritos Türkiye resmî Nacho ürün sayfası",
       "url": "https://www.doritos.com.tr/urunler/nacho",
-      "checkedAt": "2026-09-28"
+      "checkedAt": "2026-12-04"
     },
     "nutritionSource": {
       "label": "Doritos Türkiye resmî Nacho ürün sayfası",
       "url": "https://www.doritos.com.tr/urunler/nacho",
-      "checkedAt": "2026-09-28"
-    }
+      "checkedAt": "2026-12-04"
+    },
+    "nutritionNote": "Üretici trans yağı 0 g olarak bildiriyor; dipnotu toplam yağın 100 g’ında 1 g’dan az olduğunu belirtiyor. Bu yuvarlanmış beyan mutlak yokluk anlamına gelmez."
   },
   {
     "id": 14,
@@ -641,7 +658,8 @@ export const products = [
       "label": "İçim resmi ürün sayfası",
       "url": "https://www.icim.com.tr/urunler/sut/protein-sutu/",
       "checkedAt": "2026-09-28"
-    }
+    },
+    "nutritionKind": "drink"
   },
   {
     "id": 16,
@@ -1050,7 +1068,8 @@ export const products = [
       "label": "Alpro Türkiye resmî ürün görseli",
       "url": "https://www.alpro.com/tr/urunler/icecekler/badem-sekersiz"
     },
-    "nutritionNote": "Sıfır değerleri üretici tablosundandır; bilinmeyen değer yerine kullanılmamıştır. Güncel ambalajı kontrol edin."
+    "nutritionNote": "Sıfır değerleri üretici tablosundandır; bilinmeyen değer yerine kullanılmamıştır. Güncel ambalajı kontrol edin.",
+    "nutritionKind": "drink"
   }
 ];
 export const getProductById = id => products.find(product => String(product.id) === String(id));
