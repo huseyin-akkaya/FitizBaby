@@ -348,3 +348,14 @@ Tarif tanımları hesaba özel recipes belgesinde saklanır. POST /api/v1/nutrit
 Tarifi değiştirmek veya silmek eski öğün miktarlarını ve etiket snapshotlarını değiştirmez. Kullanılamayan ürünlü değişmemiş tarifler, diğer tariflerin eklenmesini/silinmesini engellemez. Tarif içe aktarma kapalıdır; kullanıcı ürünlerinin önce hesaba aktarılmış olması gerekir. Veri dışa aktarma, hesap silme ve şifreli yedekleme tarifleri kapsar. 013_personal_recipes.sql yalnızca yeni belge türünü ekler; mevcut kayıtları korur. Güncelleme komutu node server/db/migrate.js; bu bilgisayarda uygulanmıştır. Yeni paket gerekmez.
 
 Asistan geliştirmesi için kullanıcı onayını her bölüme bağlayan görev belgesi: [Claude yapay zekâ asistanı devir dosyası](docs/CLAUDE_AI_ASSISTANT_HANDOFF.md).
+
+
+## Kaynaklı içerik analizi
+
+Ürün detayında FitizBaby İçerik Özeti; etiket gözlemini, resmî bilimsel/kamusal dayanağı ve yorumun sınırını ayrı gösterir. Her yorumdaki “Bu yoruma nasıl vardık?” alanı kaynak başlığını, kurumunu, ilgili bölümünü ve inceleme tarihini açar. WHO, EFSA, NHS ve AB ölçütleri tek bir sağlık puanına çevrilmez; kurum bağlantısı ürün onayı veya klinik ürün testi değildir. Genel bilgi ile üretici/satıcı etiket kaynağı birbirinden ayrıdır.
+
+Porsiyon alanı bilinen 100 g/ml değerlerini ölçekler; bilinmeyenler sıfır sayılmaz. Gram/ml dönüşümü, güvenli tüketim miktarı veya kişisel hastalık riski hesaplanmaz. İçindekiler satırları tıklanabilir; kaynaklı açıklaması bulunmayan bileşenlerde bu durum açıkça belirtilir. Ürün kartları, karşılaştırma ve giriş öncesi/sonrası ana sayfa bu keşfe bağlantı verir. Tekrarlayan eski genel fayda/uyarı blokları ürün detayından kaldırılmıştır.
+
+İlk katalog güncellemesinde Alpro Şekersiz Badem İçeceği 1 L üretici verisi ve yerel resmî görseliyle eklendi; katalog 24 üründür. Alpro Original ve İçim Süzme Yoğurt’un üretici sayfasında bulunan eksik alanları tamamlandı. Eski günlük besin snapshotları korunur. Toplu katalog, barkod/OCR ve ortak katkı inceleme kuyruğu henüz uygulanmadı.
+
+Kaynak ve yayın kuralları: [İçerik analizi dayanakları](docs/CONTENT_ANALYSIS_SOURCES.md). `npm run test:content` miktar/eşik/birim/bilinmeyen değer ve yanlış eşleşme denemelerini; `npm run catalog:audit` kategori kapsamını ve yerel katalog bütünlüğünü kontrol eder. Yeni paket veya veritabanı migration’ı gerekmez.

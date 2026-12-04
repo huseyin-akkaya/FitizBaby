@@ -1,34 +1,73 @@
-const sources = {
-  diet: { label: 'WHO · Sağlıklı beslenme', url: 'https://www.who.int/news-room/fact-sheets/detail/healthy-diet' },
-  protein: { label: 'EFSA · Protein ve kas kütlesi', url: 'https://www.efsa.europa.eu/en/efsajournal/pub/1811' },
-  labels: { label: 'NHS · Besin etiketlerini okuma', url: 'https://www.nhs.uk/live-well/eat-well/food-guidelines-and-food-labels/how-to-read-food-labels/' },
-  allergy: { label: 'NHS · Gıda alerjisi', url: 'https://www.nhs.uk/conditions/food-allergy/' },
-  polyols: { label: 'NHS · Tatlandırıcılar', url: 'https://www.nhs.uk/live-well/eat-well/food-types/are-sweeteners-safe/' },
-  additives: { label: 'EFSA · Gıda katkıları', url: 'https://www.efsa.europa.eu/en/topics/topic/food-additives' },
-  meat: { label: 'WHO / IARC · Kırmızı ve işlenmiş et', url: 'https://www.who.int/news-room/questions-and-answers/item/cancer-carcinogenicity-of-the-consumption-of-red-meat-and-processed-meat' },
-};
+import {healthEvidence, evidenceCheckedAt, analysisVersion} from '../data/healthEvidence.js';
 
-export function getProductHealth(product) {
-  const benefits = [], cautions = [], context = [];
-  const ingredients = (product.ingredients || []).join(' ').toLocaleLowerCase('tr');
-  const evidence = product.userProvided ? 'Girdiğin etikete göre' : 'Katalogdaki etiket verisine göre';
-  const add = (list, title, text, source) => list.push({ title, text, source: sources[source] });
-  if (product.protein > 0) add(benefits, 'Protein alımına katkı', evidence + ' ' + product.serving + ' içinde ' + product.protein + ' g protein bulunuyor. Protein kas kütlesinin korunmasına katkıda bulunur; bu ürünün tek başına kas geliştireceği anlamına gelmez.', 'protein');
-  if (product.fiber > 0 || /yulaf|tam buğday|nohut|mercimek/.test(ingredients)) add(benefits, 'Lifli besin çeşitliliği', product.fiber > 0 ? evidence + ' ' + product.serving + ' içinde ' + product.fiber + ' g lif var. Lif içeren tahıl ve baklagiller dengeli beslenmeye katkı sağlar.' : 'İçerik listesinde tahıl veya baklagil bulunuyor. Bunlar besin çeşitliliğine katkı sağlayabilir; bu ürünün lif miktarı doğrulanmadı.', 'diet');
-  if (/badem|fındık|yer fıstığı|ceviz/.test(ingredients)) add(benefits, 'Bitkisel kaynak içeriyor', 'Kuruyemiş bileşenleri, çeşitli bitkisel besinlere yer verilen bir beslenme düzeninde kullanılabilir. Fayda porsiyona ve ürünün toplam bileşimine bağlıdır.', 'diet');
-  if (product.salt > 0) add(cautions, 'Tuz ve tansiyon', evidence + ' tuz miktarı ' + product.salt + ' g / ' + product.serving + '. Fazla tuz tüketimi kan basıncını artırabilir; toplam günlük alımı ve porsiyonu dikkate al.', 'diet');
-  if (product.saturatedFat > 0) add(cautions, 'Doymuş yağ alımı', evidence + ' doymuş yağ ' + product.saturatedFat + ' g / ' + product.serving + '. Doymuş yağın yerine doymamış yağları tercih etmek kalp ve damar sağlığı açısından önemlidir.', 'diet');
-  if (product.sugar > 0) add(context, 'Toplam şeker ile ilave şeker farklıdır', 'Etiketteki ' + product.sugar + ' g / ' + product.serving + ' toplam şekerdir; tamamı ilave veya serbest şeker olarak kabul edilemez. Şeker, bal, şurup ve meyve suyu bileşenleri varsa porsiyon ve tüketim sıklığını ayrıca değerlendir.', 'labels');
-  if (/şeker|şurup|bal\b|pekmez|meyve suyu|hurma özü/.test(ingredients)) add(cautions, 'Serbest şeker kaynakları', 'İçerikte şeker, şurup veya meyve suyu / özüne işaret eden bileşenler var. Serbest şekerin sık ve fazla tüketimi diş çürüğü ve gereksiz enerji alımını artırabilir; miktarı yalnızca içerik sırasından hesaplanamaz.', 'diet');
-  const allergens = product.allergenInfo?.contains || [];
-  const traces = product.allergenInfo?.mayContain || [];
-  if (allergens.length || traces.length) add(cautions, 'Alerjisi olanlar için risk', 'Bildirilen alerjenler: ' + (allergens.join(', ') || 'belirtilmemiş') + '. Olası eser miktar: ' + (traces.join(', ') || 'kaynakta belirtilmemiş') + '. İlgili alerjisi olanlarda reaksiyon ciddi olabilir; tüketim kararını ambalaj ve kişisel alerji bilgisiyle ver.', 'allergy');
-  if (/maltitol|sorbitol|eritritol|ksilitol|mannitol|laktitol|izomalt/.test(ingredients)) add(cautions, 'Polioller ve sindirim', 'İçerikte poliol türü tatlandırıcı bulunuyor. Fazla tüketim bazı kişilerde gaz, şişkinlik veya müshil etkisine yol açabilir; miktar ve kişisel tolerans önemlidir.', 'polyols');
-  if (/koruyucu|stabilizör|emülgatör|renklendirici|aroma verici|tatlandırıcı|e\s?\d{3}/.test(ingredients)) add(context, 'Katkı maddesi nasıl değerlendirildi?', 'İçerikte katkı maddesine işaret eden terimler var. Yalnızca adı veya E kodu bir maddenin zararlı olduğunu göstermez; değerlendirme maddeye, doza ve kullanım koşuluna bağlıdır. Bu araç katkı dozunu bilmiyor.', 'additives');
-  if (/dana eti|sığır eti|dana kavurma/.test(ingredients + ' ' + product.name.toLocaleLowerCase('tr'))) add(cautions, 'Kırmızı et ve tüketim sıklığı', 'WHO / IARC, kırmızı ve işlenmiş et tüketimini uzun vadeli kanser riski açısından değerlendirir. Bu genel kanıt, bu ürünün tek porsiyonunun kanser yapacağı veya kişisel riskinin hesaplandığı anlamına gelmez; düzenli tüketim miktarı önemlidir.', 'meat');
-  if (product.serving === '100 g') {
-    const high = [[product.sugar, 22.5, 'şeker'], [product.salt, 1.5, 'tuz'], [product.saturatedFat, 5, 'doymuş yağ']].filter(([value, threshold]) => typeof value === 'number' && value > threshold).map(([, , label]) => label);
-    if (high.length) add(cautions, '100 g etiketinde yüksek görünenler', 'NHS etiket rehberindeki katı gıda eşiklerine göre: ' + high.join(', ') + '. Bu sınıflama günlük porsiyonun yerine geçmez ve tek başına genel sağlık hükmü değildir.', 'labels');
+export const nutrientLabels = {calories:'Kalori',protein:'Protein',carbs:'Karbonhidrat',sugar:'Şeker',fat:'Yağ',saturatedFat:'Doymuş yağ',fiber:'Lif',salt:'Tuz'};
+export const healthNumber = value => new Intl.NumberFormat('tr-TR',{maximumFractionDigits:4}).format(value);
+export const knownNutrient = value => typeof value === 'number' && Number.isFinite(value) && value >= 0;
+const folded = value => String(value || '').toLocaleLowerCase('tr-TR').normalize('NFD').replace(/\p{M}/gu,'').replace(/ı/g,'i');
+const word = expression => new RegExp('(?<![a-z])(?:'+expression+')(?![a-z])','u');
+const negative = /icermez|icermeyen|bulunmaz|yoktur|yok\b|ilavesiz|sekersiz|tuzsuz|katkisiz/;
+const patterns = {
+  freeSugar:word('seker|sakkaroz|glikoz(?: surubu)?|glukoz(?: surubu)?|fruktoz(?: surubu)?|dekstroz|bal|pekmez|meyve suyu(?: konsantresi)?'),
+  polyol:word('maltitol|sorbitol|eritritol|ksilitol|mannitol|laktitol|izomalt|e\u0020?420|e\u0020?421|e\u0020?953|e\u0020?965|e\u0020?966|e\u0020?967|e\u0020?968'),
+  aspartame:word('aspartam|aspartame|e\u0020?951'),
+  additive:word('koruyucu|stabilizor|emulgator|renklendirici|tatlandirici|asitlik duzenleyici|antioksidan|e\u0020?\\d{3,4}(?:[a-z])?'),
+  redMeat:word('dana eti|sigir eti|kuzu eti|koyun eti|domuz eti|dana kavurma'),
+};
+function matchedIngredients(product,pattern){
+  return (product.ingredients || []).filter(text => String(text).split(/[,;\n]/).some(part => {
+    const normalized=folded(part);
+    if(pattern===patterns.freeSugar&&/sut sekeri|laktoz/.test(normalized))return false;
+    return !negative.test(normalized)&&pattern.test(normalized);
+  }));
+}
+export function portionNutrition(product,amount){
+  if(!['100 g','100 ml'].includes(product.serving)||!Number.isFinite(Number(amount))||Number(amount)<=0||Number(amount)>100000)return null;
+  return Object.fromEntries(Object.keys(nutrientLabels).map(key=>[key,knownNutrient(product[key])?product[key]*Number(amount)/100:null]));
+}
+export function getProductHealth(product){
+  const benefits=[],cautions=[],context=[];
+  const validUnit=['100 g','100 ml'].includes(product.serving),solid=product.serving==='100 g';
+  const add=(list,id,title,observation,text,limitation,sourceIds)=>{
+    const sources=sourceIds.map(key=>healthEvidence[key]);
+    if(sources.some(source=>!source))throw new Error('Bilinmeyen bilimsel kaynak.');
+    list.push({id,title,observation,text,limitation,sources,source:{label:sources[0].authority,url:sources[0].url},checkedAt:evidenceCheckedAt});
+  };
+  const label=key=>healthNumber(product[key])+' g / '+product.serving;
+  const proteinShare=validUnit&&knownNutrient(product.protein)&&knownNutrient(product.calories)&&product.calories>0?product.protein*4/product.calories:null;
+  if(proteinShare>=.12&&proteinShare<=1.01)add(benefits,'protein','Protein katkısı','Etiket: '+label('protein')+'. Proteinden gelen enerji yaklaşık %'+healthNumber(proteinShare*100)+'.','Protein, kas kütlesinin korunmasına katkıda bulunur.','%12 enerji ölçütü AB rehberinden alınmıştır; bu gösterim Türkiye için beyan onayı veya bu ürüne ait klinik fayda kanıtı değildir.',['protein','claims']);
+  const fiberSource=validUnit&&knownNutrient(product.fiber)&&(solid&&product.fiber>=3||knownNutrient(product.calories)&&product.calories>0&&product.fiber/product.calories*100>=1.5);
+  if(fiberSource)add(benefits,'fiber','Lif katkısı','Etiket: '+label('fiber')+'.','Besin lifi, dengeli beslenmede yer alır.','AB ölçütü: 100 g’da en az 3 g veya 100 kcal’de en az 1,5 g lif. Bileşen adından lif miktarı tahmin edilmez.',['diet','claims']);
+  if(solid){
+    for(const [key,threshold,title,general,source] of [
+      ['sugar',22.5,'Şeker miktarına dikkat','Bu sınıflama toplam şekere aittir; ilave veya serbest şeker miktarını göstermez.','labels'],
+      ['salt',1.5,'Tuz miktarına dikkat','Fazla tuz tüketimi kan basıncını artırabilir.','diet'],
+      ['saturatedFat',5,'Doymuş yağ miktarına dikkat','WHO, doymuş yağ yerine doymamış yağlara yer verilmesini önerir.','diet'],
+    ])if(knownNutrient(product[key])&&product[key]>threshold)add(cautions,'high-'+key,title,'Etiket: '+label(key)+'. NHS katı gıda eşiği: 100 g’da '+threshold+' g’dan fazla.',general,'Bu, Birleşik Krallık etiket rehberiyle miktar sınıflamasıdır; tek porsiyonun zarar verdiğini veya kişisel hastalık riskini göstermez. Porsiyonunu miktar alanından değiştirebilirsin.',source==='labels'?['labels']:['labels',source]);
   }
-  return { benefits, cautions, context };
+  const sugar=matchedIngredients(product,patterns.freeSugar);
+  if(sugar.length)add(cautions,'free-sugar','Serbest şeker kaynağı var','İçerik eşleşmesi: '+sugar.join(' · '),'Serbest şekerin fazla tüketimi diş çürüğü riskini artırır.','İçerik listesi bu üründeki serbest şekerin gramını veya kişisel riski hesaplamak için yeterli değildir.',['sugars']);
+  const contains=Array.isArray(product.allergenInfo?.contains)?product.allergenInfo.contains:[],traces=Array.isArray(product.allergenInfo?.mayContain)?product.allergenInfo.mayContain:[];
+  if(contains.length||traces.length)add(cautions,'allergy','Alerjisi olanlar için dikkat','İçerir: '+(contains.join(', ')||'beyan belirtilmemiş')+'. Eser miktar: '+(traces.join(', ')||'kaynakta bildirilmemiş')+'.','Gıda alerjisi bazı kişilerde ciddi reaksiyona yol açabilir.','Bu uyarı ilgili alerjisi olanlar içindir. Küçük porsiyon güvenli kabul edilemez; güncel ambalajı kontrol et.',['allergy']);
+  const polyols=matchedIngredients(product,patterns.polyol);
+  if(polyols.length)add(cautions,'polyols','Polioller ve sindirim','İçerik eşleşmesi: '+polyols.join(' · '),'Poliollerin yüksek miktarda tüketimi müshil etkisi yapabilir.','Bu üründeki poliol dozu bilinmediğinden etki veya kişisel güvenli miktar hesaplanmaz.',['sweeteners']);
+  const aspartame=matchedIngredients(product,patterns.aspartame);
+  if(aspartame.length)add(cautions,'pku','Fenilketonürisi olanlar için dikkat','İçerik eşleşmesi: '+aspartame.join(' · '),'Aspartam fenilketonürisi (PKU) olanlar için uygun değildir.','Bu durum herkese yönelik bir zarar hükmü değildir; ambalajdaki fenilalanin uyarısını kontrol et.',['sweeteners']);
+  const meat=matchedIngredients(product,patterns.redMeat);
+  if(meat.length)add(cautions,'red-meat','Kırmızı et ve tüketim sıklığı','İçerik eşleşmesi: '+meat.join(' · '),'IARC, kırmızı eti Grup 2A olarak değerlendirir; insanlardaki kanıt sınırlıdır.','İşlenmiş et ayrı bir kategoridir. Yalnızca ürün adından işlenmiş et sınıflaması veya kişisel kanser riski hesaplanmaz.',['meat']);
+  if(matchedIngredients(product,patterns.additive).length||polyols.length||aspartame.length)add(context,'additives','Katkı maddesini tanı','İçerik listesinde katkı maddesi terimi veya E kodu eşleşti.','EFSA katkıları kullanım koşulları ve maruziyetle birlikte değerlendirir.','E kodu tek başına zarar kanıtı değildir; katkı dozu bilinmeden bu ürün için güvenli/zararlı sonucu verilmez.',['additives']);
+  if(validUnit&&knownNutrient(product.sugar))add(context,'total-sugar','Toplam şeker ile serbest şeker farklıdır','Etiket: '+label('sugar')+'.','WHO’nun serbest şeker tanımı, toplam şekerle aynı değildir.','Etiketteki toplam şekeri doğrudan ilave şekere çevirmeyiz.',['diet']);
+  const missing=Object.keys(nutrientLabels).filter(key=>!knownNutrient(product[key]));
+  const findings=[...benefits,...cautions,...context];
+  return {benefits,cautions,context,findings,missing,validUnit,contains,traces,version:analysisVersion,checkedAt:evidenceCheckedAt};
+}
+
+export function ingredientExplanation(ingredient){
+  const stub={ingredients:[ingredient]};
+  if(matchedIngredients(stub,patterns.polyol).length)return{title:'Poliol türü tatlandırıcı',text:'Yüksek tüketimde sindirim etkisi olabilir; miktar bilinmeden bu üründe etki hesaplanmaz.',source:healthEvidence.sweeteners};
+  if(matchedIngredients(stub,patterns.aspartame).length)return{title:'Aspartam',text:'PKU olanlar ambalajdaki fenilalanin uyarısını dikkate almalıdır.',source:healthEvidence.sweeteners};
+  if(matchedIngredients(stub,patterns.freeSugar).length)return{title:'Serbest şeker kaynağı',text:'WHO tanımındaki kaynaklardan biri eşleşti. İçerik sırası gram miktarını vermez.',source:healthEvidence.diet};
+  if(matchedIngredients(stub,patterns.additive).length)return{title:'Katkı maddesi bilgisi',text:'Gıdada belirli bir işlev için kullanılabilir. Kullanım koşulu ve doz değerlendirilmeden zarar sonucu çıkarılmaz.',source:healthEvidence.additives};
+  if(!negative.test(folded(ingredient))&&word('tuz|deniz tuzu').test(folded(ingredient)))return{title:'Tuz',text:'Sodyum alımına katkıda bulunur. Toplam alım önemlidir; içerik sırası tuzun gram miktarını vermez.',source:healthEvidence.diet};
+  if(!negative.test(folded(ingredient))&&word('yulaf|tam bugday|nohut|mercimek').test(folded(ingredient)))return{title:'Tahıl veya baklagil bileşeni',text:'Bu ad, ürünün lif miktarını doğrulamaz. Lif katkısı yorumunda besin tablosundaki miktarı kullanırız.',source:healthEvidence.diet};
+  return{title:'Etiketteki bileşen',text:'Bu bileşen için henüz ayrı bir kaynaklı açıklama eklenmedi. Adından yarar veya zarar sonucu çıkarılmadı.',source:null};
 }

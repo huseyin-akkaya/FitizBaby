@@ -1,3 +1,4 @@
+import ProductEvidenceCompare from '../components/ProductEvidenceCompare';
 import { useEffect, useMemo, useState } from "react";
 import { Link } from "react-router-dom";
 import { useProducts } from "../hooks/useProducts";
@@ -78,6 +79,7 @@ function Compare() {
           <p className="border-t border-zinc-100 px-5 py-3 text-xs leading-5 text-zinc-400">Tatlandırıcı ve katkı satırları yalnızca kaynaklı içerik listesinde terim bulunmasına bakar; listelenmemesi kesin yokluk beyanı değildir. Alerjen veya katkı bilgisi, kişisel hassasiyetler bilinmeden puanlanmaz.</p>
         </section>
 
+        <ProductEvidenceCompare products={selected}/>
         <section className="rounded-2xl border border-green-200 bg-white p-5 shadow-sm sm:p-6" aria-labelledby="result-heading"><p className="text-sm font-semibold text-green-700">KARŞILAŞTIRMA SONUCU</p><h2 id="result-heading" className="mt-1 text-xl font-bold text-zinc-950">{result.winner ? `Öne çıkan ürün: ${result.winner.name}` : result.tiedProducts.length ? "Sonuç: Berabere" : "Yeterli karşılaştırılabilir veri yok"}</h2>
           {result.winner ? <><p className="mt-2 text-sm leading-6 text-zinc-600">Bu sonuç, mevcut katalog bilgilerine göre tanımlı kriterlerde en yüksek puanı alan ürünü gösterir.</p><ul className="mt-4 space-y-2">{result.reasons[result.winner.id].length ? result.reasons[result.winner.id].map((reason) => <li key={reason} className="flex gap-2 text-sm text-zinc-700"><span className="font-bold text-green-700">✓</span>{reason}</li>) : <li className="text-sm text-zinc-500">Kazananı ayıran bir kriter bulunamadı.</li>}</ul></> : result.tiedProducts.length ? <p className="mt-2 text-sm leading-6 text-zinc-600">{result.tiedProducts.map((product) => product.name).join(", ")} aynı toplam puanı aldı. Bu karşılaştırmada tek bir kazanan yok.</p> : <p className="mt-2 text-sm leading-6 text-zinc-600">Aynı ölçüde besin değeri veya karşılaştırılabilir içerik listesi puanlama için yeterli değil; ürünleri inceleyip kendi tercihini yapabilirsin.</p>}
           <div className="mt-5 rounded-xl bg-zinc-50 p-4"><h3 className="text-sm font-semibold text-zinc-800">Kazananı belirleyen kriterler</h3><p className="mt-1 text-sm leading-6 text-zinc-600">Aynı referans ölçüde protein yüksek; şeker, kalori ve yağ düşük olduğunda 1 puan verilir. Karbonhidrat, alerjen ve katkı bilgileri genel skora katılmaz. Puanlar eşitse berabere gösterilir.</p>{result.applicable.length > 0 && <p className="mt-2 text-xs text-zinc-500">Bu karşılaştırmada kullanılanlar: {result.applicable.join(", ")}.</p>}</div>

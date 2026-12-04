@@ -1,0 +1,9 @@
+import {useState} from 'react';
+import {Link} from 'react-router-dom';
+import {healthEvidence} from '../data/healthEvidence.js';
+import './ProductHealth.css';
+const examples=[{name:'Şeker',text:'Miktarı ve şekeri hangi kaynaktan aldığını birlikte anlamak önemli. Toplam şeker, ilave şeker miktarını tek başına göstermez.',source:'diet'},{name:'Alerjen beyanı',text:'İçerir, eser miktar ve bilgi yok birbirinden farklıdır. Küçük bir porsiyon alerjisi olan kişi için güvenli sayılmaz.',source:'allergy'},{name:'E kodu',text:'E kodu tek başına zarar kanıtı değildir. Hangi madde olduğu, kullanım koşulları ve maruziyet birlikte değerlendirilir.',source:'additives'}];
+export default function LabelExplorer(){
+  const [selected,setSelected]=useState(0),item=examples[selected],source=healthEvidence[item.source];
+  return <section className="label-explorer" aria-label="Etiket keşfi"><div><p className="evidence-kicker">YEDİĞİNİN İÇİNDE NE VAR?</p><h2>Etiketi aç.<br/><em>Nedenini keşfet.</em></h2><p>Bir bileşene dokun. Ne gördüğümüzü, ne bildiğimizi ve hangi kaynağa dayandığımızı birlikte inceleyelim.</p><Link className="label-explorer-link" to="/products">Ürünlerin içeriğini incele</Link></div><div className="label-explorer-paper"><p className="evidence-kicker">BİRLİKTE ETİKET OKUYALIM</p><div className="label-explorer-choices" role="group" aria-label="Etiket konusunu seç">{examples.map((example,index)=><button type="button" key={example.name} aria-pressed={selected===index} onClick={()=>setSelected(index)}>{example.name}</button>)}</div><div className="label-explorer-answer" aria-live="polite"><h3>{item.name}</h3><p>{item.text}</p><a href={source.url} target="_blank" rel="noreferrer">Dayanak: {source.authority}</a></div><p className="evidence-note">Genel etiket okuma örneği. Gerçek bir ürünün bileşimi veya sağlık değerlendirmesi değildir.</p></div></section>;
+}

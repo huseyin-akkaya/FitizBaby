@@ -150,13 +150,15 @@ export const products = [
     "ingredientSource": {
       "label": "İçim resmi ürün sayfası",
       "url": "https://www.icim.com.tr/urunler/yogurt/suzme-yogurt/",
-      "checkedAt": "2026-09-28"
+      "checkedAt": "2026-12-04"
     },
     "nutritionSource": {
       "label": "Üretici / satıcı besin etiketi",
       "url": "https://www.icim.com.tr/urunler/yogurt/suzme-yogurt/",
-      "checkedAt": "2026-11-07"
-    }
+      "checkedAt": "2026-12-04"
+    },
+    "saturatedFat": 3.9,
+    "salt": 0.3
   },
   {
     "id": 5,
@@ -195,13 +197,16 @@ export const products = [
     "ingredientSource": {
       "label": "Alpro Türkiye ürün sayfası",
       "url": "https://www.alpro.com/tr/urunler/icecekler/almond-original-250ml",
-      "checkedAt": "2026-09-28"
+      "checkedAt": "2026-12-04"
     },
     "nutritionSource": {
       "label": "Üretici / satıcı besin etiketi",
       "url": "https://www.alpro.com/tr/urunler/icecekler/almond-original-250ml",
-      "checkedAt": "2026-11-07"
-    }
+      "checkedAt": "2026-12-04"
+    },
+    "saturatedFat": 0.1,
+    "fiber": 0.2,
+    "salt": 0.14
   },
   {
     "id": 6,
@@ -948,12 +953,12 @@ export const products = [
     "ingredientSource": {
       "label": "Apikoğlu resmî ürün sayfası",
       "url": "https://www.apikoglu.com.tr/yuvarlak-dilimli-dana-kavurma-100-gr",
-      "checkedAt": "2026-10-02"
+      "checkedAt": "2026-12-04"
     },
     "nutritionSource": {
       "label": "Apikoğlu resmî ürün sayfası (100 g)",
       "url": "https://www.apikoglu.com.tr/yuvarlak-dilimli-dana-kavurma-100-gr",
-      "checkedAt": "2026-10-02"
+      "checkedAt": "2026-12-04"
     }
   },
   {
@@ -993,6 +998,59 @@ export const products = [
       "url": "https://www.migros.com.tr/namet-dana-kavurma-kg-p-dbbbf6",
       "checkedAt": "2026-10-02"
     }
+  },
+  {
+    "id": 24,
+    "name": "Şekersiz Badem İçeceği 1 L",
+    "brand": "Alpro",
+    "category": "İçecekler",
+    "serving": "100 ml",
+    "packageSize": 1000,
+    "calories": 13,
+    "protein": 0.4,
+    "carbs": 0,
+    "sugar": 0,
+    "fat": 1.1,
+    "saturatedFat": 0.1,
+    "fiber": 0.3,
+    "salt": 0.14,
+    "image": "/images/products/alpro-badem-sekersiz.png",
+    "imageAlt": "Alpro Şekersiz Badem İçeceği 1 L üretici ambalaj görseli",
+    "accent": "from-amber-50 to-stone-100",
+    "description": "Badem içeren, 100 ml etiket değerleri üreticinin Türkiye sayfasından alınmış şekersiz içecek.",
+    "ingredients": [
+      "Su",
+      "Badem (%2,3)",
+      "Trikalsiyum fosfat",
+      "Deniz tuzu",
+      "Stabilizörler (keçiboynuzu gamı, jellan gam)",
+      "Emülgatör (ayçiçeği lesitinleri)",
+      "Vitaminler (B2, B12, E, D)"
+    ],
+    "allergenInfo": {
+      "contains": [
+        "Badem"
+      ],
+      "mayContain": [
+        "Sert kabuklu yemişler (yer fıstığı hariç)"
+      ],
+      "status": "manufacturer-product-page"
+    },
+    "ingredientSource": {
+      "label": "Alpro Türkiye resmî ürün sayfası",
+      "url": "https://www.alpro.com/tr/urunler/icecekler/badem-sekersiz",
+      "checkedAt": "2026-12-04"
+    },
+    "nutritionSource": {
+      "label": "Alpro Türkiye · 100 ml etiket tablosu",
+      "url": "https://www.alpro.com/tr/urunler/icecekler/badem-sekersiz",
+      "checkedAt": "2026-12-04"
+    },
+    "imageSource": {
+      "label": "Alpro Türkiye resmî ürün görseli",
+      "url": "https://www.alpro.com/tr/urunler/icecekler/badem-sekersiz"
+    },
+    "nutritionNote": "Sıfır değerleri üretici tablosundandır; bilinmeyen değer yerine kullanılmamıştır. Güncel ambalajı kontrol edin."
   }
 ];
 export const getProductById = id => products.find(product => String(product.id) === String(id));

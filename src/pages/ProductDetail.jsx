@@ -1,6 +1,8 @@
+import {useEffect} from 'react';
+import IngredientExplorer from '../components/IngredientExplorer';
 import ManageProduct from "../components/ManageProduct";
 import ProductStorageStatus from "../components/ProductStorageStatus";
-import { Link, useNavigate, useParams } from "react-router-dom";
+import { Link, useNavigate, useParams, useLocation } from "react-router-dom";
 import { useProductCatalog, useProducts } from "../hooks/useProducts";
 import ProductHealth from "../components/ProductHealth";
 import { useFavorites } from "../hooks/useFavorites";
@@ -21,10 +23,13 @@ const nutrients = [
 function ProductDetail() {
   const { id } = useParams();
   const navigate = useNavigate();
+  const location = useLocation();
   const products = useProducts();
   const catalog = useProductCatalog();
   const product = products.find(item => String(item.id) === String(id));
   const { favoriteIds, toggleFavorite, loading: favoritesLoading, busy: favoritesBusy } = useFavorites();
+  const productId=product?.id;
+  useEffect(()=>{if(productId&&location.hash==='#content-analysis')document.getElementById('content-analysis')?.scrollIntoView({block:'start'});},[productId,location.hash]);
 
   if (!product && !catalog.ready) return <main className="mx-auto max-w-xl p-8"><h1 className="text-2xl font-bold">Ürün bilgisi yüklenemedi</h1><div className="mt-4"><ProductStorageStatus /></div><Link to="/products" className="text-green-700 underline">Ürünlere dön</Link></main>;
 
@@ -64,7 +69,11 @@ function ProductDetail() {
               {isFavorite ? "Favorilerimde" : "Favorilere ekle"}
             </button>
 
-            <section className="mt-8" aria-labelledby="nutrition-title">
+          </div>
+        </article>
+        <ProductHealth key={product.id} product={product} />
+        <div className="grid gap-6 lg:grid-cols-2">
+            <section className="rounded-2xl border border-zinc-200 bg-white p-5 sm:p-6" aria-labelledby="nutrition-title">
               <div className="flex flex-wrap items-end justify-between gap-2">
                 <h2 id="nutrition-title" className="text-lg font-bold text-zinc-900">Besin değerleri</h2>
                 <p className="text-xs text-zinc-400">{product.serving} için</p>
@@ -96,14 +105,7 @@ function ProductDetail() {
                   Kaynak: {product.ingredientSource.label}
                 </a> : <span className="text-xs text-zinc-500">Kaynak bağlantısı eklenmedi</span>}
               </div>
-              <ol className="mt-4 space-y-2">
-                {product.ingredients.map((ingredient, index) => (
-                  <li key={ingredient} className="flex gap-3 text-sm leading-6 text-zinc-700">
-                    <span className="mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-zinc-100 text-[11px] font-semibold text-zinc-500">{index + 1}</span>
-                    <span>{ingredient}</span>
-                  </li>
-                ))}
-              </ol>
+              <IngredientExplorer ingredients={product.ingredients || []} />
 
               <div className="mt-6 rounded-xl bg-amber-50 p-4" aria-labelledby="allergen-title">
                 <h3 id="allergen-title" className="text-sm font-bold text-zinc-900">Alerjen ve eser miktar bilgisi</h3>
@@ -118,41 +120,11 @@ function ProductDetail() {
                   <p className="mt-1 text-sm leading-6 text-zinc-700"><span className="font-semibold">Eser miktarda içerebilir:</span> {product.allergenInfo.mayContain.join(", ")}</p>
                 ) : null}
               </div>
-              {product.consumerBenefits?.length > 0 && (
-                <section className="mt-6 rounded-2xl border border-green-200 bg-green-50/70 p-5 sm:p-6" aria-labelledby="consumer-benefits-title">
-                  <h3 id="consumer-benefits-title" className="text-base font-bold text-zinc-900">İçerik açısından artıları</h3>
-                  <ul className="mt-4 space-y-3">
-                    {product.consumerBenefits.map((benefit) => (
-                      <li key={benefit.title} className="rounded-xl bg-white/85 p-4">
-                        <h4 className="text-sm font-bold text-zinc-900">{benefit.title}</h4>
-                        <p className="mt-1 text-sm leading-6 text-zinc-700">{benefit.text}</p>
-                        {benefit.source && <a href={benefit.source.url} target="_blank" rel="noreferrer" className="mt-2 inline-flex text-xs font-semibold text-green-700 underline underline-offset-2">Kaynak: {benefit.source.label}</a>}
-                      </li>
-                    ))}
-                  </ul>
-                </section>
-              )}
-              {product.consumerNotes?.length > 0 && (
-                <section className="mt-6 rounded-2xl border border-amber-200 bg-amber-50/70 p-5 sm:p-6" aria-labelledby="consumer-notes-title">
-                  <h3 id="consumer-notes-title" className="text-base font-bold text-zinc-900">Dikkat edilmesi gerekenler</h3>
-                  <ul className="mt-4 space-y-3">
-                    {product.consumerNotes.map((note) => (
-                      <li key={note.title} className="rounded-xl bg-white/85 p-4">
-                        <h4 className="text-sm font-bold text-zinc-900">{note.title}</h4>
-                        <p className="mt-1 text-sm leading-6 text-zinc-700">{note.text}</p>
-                        {note.source && <a href={note.source.url} target="_blank" rel="noreferrer" className="mt-2 inline-flex text-xs font-semibold text-green-700 underline underline-offset-2">Kaynak: {note.source.label}</a>}
-                      </li>
-                    ))}
-                  </ul>
-                </section>
-              )}
               <p className="mt-4 text-xs leading-5 text-zinc-500">İçerikler ürün çeşidine veya ambalaj yenilemesine göre değişebilir. Alerjiniz veya hassasiyetiniz varsa tüketmeden önce elinizdeki paketin etiketini kontrol edin.</p>
               <p className="mt-2 text-[11px] text-zinc-400">Kaynak son kontrol: {product.ingredientSource.checkedAt}</p>
             </section>
-            <ProductHealth product={product} />
+        </div>
             <Link to="/products" className="mt-8 inline-flex w-fit items-center gap-2 rounded-xl bg-green-600 px-5 py-3 text-sm font-semibold text-white transition hover:bg-green-700">Ürün kataloğuna dön <span aria-hidden="true">→</span></Link>
-          </div>
-        </article>
       </div>
     </main>
   );
