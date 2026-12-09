@@ -1,8 +1,16 @@
 import {Link} from 'react-router-dom';
 import {getProductHealth} from '../utils/productHealth.js';
+import {getProductDecision} from '../utils/productDecision.js';
 import './ProductHealth.css';
-export default function ProductHealthBadge({product}){
-  const result=getProductHealth(product);
-  const highlights=[...result.cautions.filter(item=>item.id==='allergy'),...result.cautions.filter(item=>item.id!=='allergy'),...result.benefits].slice(0,2);
-  return <div className="evidence-card-summary"><p className="evidence-kicker">İÇERİĞİ TANI</p>{highlights.length?<ul>{highlights.map(item=><li key={item.id}>{item.title}</li>)}{result.cautions.length>2&&<li>+{result.cautions.length-2} dikkat noktası</li>}</ul>:<p>Etiket bilgisi ve değerlendirme sınırlarını incele.</p>}<Link to={'/products/'+product.id+'#content-analysis'} aria-label={product.name+' içerik analizini incele'}>İçerik özetini aç</Link></div>;
+
+export default function ProductHealthBadge({product,prominent=false}){
+ const result=getProductHealth(product),decision=getProductDecision(product,'general',result);
+ const highlights=decision.primary.slice(0,2);
+ const remaining=result.cautions.length-highlights.filter(item=>item.kind==='caution').length;
+ return <div className={'evidence-card-summary decision-preview'+(prominent?' decision-preview-prominent':'')}>
+  <p className="evidence-kicker">FİTİZBABY İÇERİK PUSULASI</p>
+  {prominent&&<h2>Bu üründe öne çıkanlar</h2>}
+  {highlights.length?<ul>{highlights.map(item=><li key={item.id} data-kind={item.kind}><strong>{item.title}</strong>{prominent&&<small>{item.fact||item.pill}</small>}</li>)}</ul>:<p>Belirli bir başlık çıkarılamadı; bu, risksizlik garantisi değildir.</p>}
+  <Link to={'/products/'+product.id+'#content-analysis'} aria-label={product.name+' içerik analizini incele'}>{prominent?'Önceliğine göre incele':'İçerik pusulasını aç'}{remaining>0&&<span className="decision-preview-count">+{remaining} dikkat noktası</span>}</Link>
+ </div>;
 }

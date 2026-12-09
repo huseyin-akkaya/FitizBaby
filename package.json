@@ -22,7 +22,7 @@
     "db:backup:verify": "node server/db/backup-cli.js verify",
     "db:backup:list": "node server/db/backup-cli.js list",
     "catalog:audit": "node server/catalog/audit.js",
-    "test:content": "node --test server/tests/product-health.test.js"
+    "test:content": "node --test server/tests/product-health.test.js server/tests/product-decision.test.js"
   },
   "dependencies": {
     "@tailwindcss/vite": "^4.3.3",

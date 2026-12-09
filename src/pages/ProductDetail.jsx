@@ -5,6 +5,7 @@ import ProductStorageStatus from "../components/ProductStorageStatus";
 import { Link, useNavigate, useParams, useLocation } from "react-router-dom";
 import { useProductCatalog, useProducts } from "../hooks/useProducts";
 import ProductHealth from "../components/ProductHealth";
+import ProductHealthBadge from "../components/ProductHealthBadge";
 import { useFavorites } from "../hooks/useFavorites";
 import FavoritesStatus from "../components/FavoritesStatus";
 
@@ -54,15 +55,16 @@ function ProductDetail() {
           <span aria-hidden="true">←</span> Geri dön
         </button>
         <ProductStorageStatus /><FavoritesStatus /><ManageProduct product={product} />
-        <article className="grid overflow-hidden rounded-3xl border border-zinc-200 bg-white shadow-sm lg:grid-cols-2 lg:items-start">
-          <div className={`flex min-h-80 items-center justify-center bg-gradient-to-br p-8 sm:min-h-[480px] sm:p-12 ${product.accent}`}>
-            <img src={product.image} alt={product.imageAlt ?? product.name} className="h-72 w-72 max-w-full object-contain sm:h-96 sm:w-96" />
+        <article className="product-detail-hero grid overflow-hidden rounded-3xl border border-zinc-200 bg-white shadow-sm lg:grid-cols-2 lg:items-start">
+          <div className={`flex min-h-64 items-center justify-center bg-gradient-to-br p-6 sm:min-h-[480px] sm:p-12 ${product.accent}`}>
+            <img src={product.image} alt={product.imageAlt ?? product.name} className="h-56 w-56 max-w-full object-contain sm:h-80 sm:w-80" />
           </div>
           <div className="flex flex-col justify-center p-6 sm:p-10 lg:p-12">
             <p className="text-sm font-semibold text-green-700">{product.category}</p>
             <p className="mt-5 text-sm font-medium text-zinc-500">{product.brand}</p>
             <h1 className="mt-1 text-3xl font-bold tracking-tight text-zinc-950 sm:text-4xl"><em>{product.name}</em></h1>
             <p className="mt-4 leading-7 text-zinc-600">{product.description}</p>
+            <ProductHealthBadge product={product} prominent/>
 
             <button type="button" disabled={favoritesLoading || favoritesBusy} onClick={() => toggleFavorite(product.id)} aria-pressed={isFavorite} className={`mt-6 inline-flex w-fit items-center gap-2 rounded-xl border px-4 py-2.5 text-sm font-semibold transition ${isFavorite ? "border-rose-200 bg-rose-50 text-rose-600" : "border-zinc-200 text-zinc-700 hover:border-rose-200 hover:text-rose-600"}`}>
               <svg viewBox="0 0 24 24" className="h-5 w-5" fill={isFavorite ? "currentColor" : "none"} stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M20.8 4.6a5.5 5.5 0 0 0-7.8 0L12 5.7l-1.1-1.1a5.5 5.5 0 0 0-7.8 7.8l1.1 1.1L12 21l7.8-7.5 1.1-1.1a5.5 5.5 0 0 0-.1-7.8Z" /></svg>
