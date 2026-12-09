@@ -7,9 +7,9 @@ import {useTodayFeedback} from '../hooks/useTodayFeedback';
 import './ScrollStory.css';
 
 const chapters=[
- {title:'Önce, etiketin içine bak.',text:'Bir ambalajdan fazlası var. Besin değerlerini, içindekileri ve dikkat noktalarını kısa başlıklarla gör. Merak ettiğin açıklamayı ve dayandığı kaynağı sen aç.',label:'Ürünleri keşfet',to:'/products',tag:'İÇİNDE NE VAR?'},
- {title:'Sonra, farkı kendin gör.',text:'Aynı raftaki seçenekleri yan yana getir. Protein, şeker, kalori ve içerik bilgilerine kendi önceliğinle bak. Tek bir sayı bütün hikâyeyi anlatmaz.',label:'Karşılaştırmayı aç',to:'/compare',tag:'YAN YANA, DAHA ANLAŞILIR'},
- {title:'Ve kendi ritmini bul.',text:'Seçimlerini günlük öğünlerine taşı. Planını oluştur, kaydettiğin günlere dön. Filiz de istersen küçük hatırlatmalar ve eğlenceli tepkilerle yanında olsun.',label:'Günlük alanıma git',to:'/today',tag:'SENİN GÜNÜN, SENİN RİTMİN'},
+ {title:'Önce, etiketin içine bak.',text:'Bir ambalajdan fazlası var. Besin değerlerini, içindekileri ve dikkat noktalarını kısa başlıklarla gör. Merak ettiğin açıklamayı ve dayandığı kaynağı sen aç.',label:'Ürünleri keşfet',to:'/products',tag:'İÇİNDE NE VAR?',short:'Etiketi incele'},
+ {title:'Sonra, farkı kendin gör.',text:'Aynı raftaki seçenekleri yan yana getir. Protein, şeker, kalori ve içerik bilgilerine kendi önceliğinle bak. Tek bir sayı bütün hikâyeyi anlatmaz.',label:'Karşılaştırmayı aç',to:'/compare',tag:'YAN YANA, DAHA ANLAŞILIR',short:'Karşılaştır'},
+ {title:'Ve kendi ritmini bul.',text:'Seçimlerini günlük öğünlerine taşı. Planını oluştur, kaydettiğin günlere dön. Filiz de istersen küçük hatırlatmalar ve eğlenceli tepkilerle yanında olsun.',label:'Günlük alanıma git',to:'/today',tag:'SENİN GÜNÜN, SENİN RİTMİN',short:'Kendi ritmini bul'},
 ];
 
 export default function ScrollStory({motionEnabled=true}){
@@ -39,11 +39,21 @@ export default function ScrollStory({motionEnabled=true}){
   update();window.addEventListener('scroll',schedule,{passive:true});window.addEventListener('resize',schedule);
   return()=>{cancelAnimationFrame(frame);window.removeEventListener('scroll',schedule);window.removeEventListener('resize',schedule);};
  },[moving]);
- return <section ref={root} className={'scroll-story'+(moving?' is-moving':' is-static')} aria-labelledby={id}>
+ function jumpTo(index){
+  const heading=steps.current[index]?.querySelector('h3');
+  if(!heading)return;
+  const visual=root.current.querySelector('.story-visual');
+  const offset=moving&&window.innerWidth<=650?visual.getBoundingClientRect().height+40:Math.max(110,window.innerHeight*.3);
+  setActive(index);
+  heading.focus({preventScroll:true});
+  window.scrollTo({top:window.scrollY+heading.getBoundingClientRect().top-offset,behavior:moving?'smooth':'instant'});
+ }
+ return <section id="nasil-calisir" ref={root} className={'scroll-story'+(moving?' is-moving':' is-static')} aria-labelledby={id}>
   <header className="story-heading"><div><p className="story-eyebrow">BİR ETİKETTEN KENDİ HİKÂYENE</p><h2 id={id}>Biraz merak.<br/><em>Yeni bir bakış.</em></h2></div><div><p>Aşağı kaydır. Seçimlerinin hikâyesi adım adım açılsın.</p><button type="button" className="story-motion" aria-pressed={paused} disabled={reduced||!motionEnabled||preferences.enabled&&!preferences.motion} onClick={()=>setPaused(value=>!value)}>{reduced?'Azaltılmış hareket açık':!motionEnabled||preferences.enabled&&!preferences.motion?'Hareket kapalı':paused?'Hareketi aç':'Hareketi durdur'}</button></div></header>
   <div className="story-layout">
    <div className="story-visual" data-scene={active} aria-label="Etiketten günlük plana görsel anlatım">
     <div className="story-visual-top"><BrandMark/><span>DAHA YAKINDAN BAK</span><span className="story-position" aria-hidden="true">{active+1} / 3</span></div>
+    <nav className="story-step-nav" aria-label="Anlatım adımları">{chapters.map((chapter,index)=><button key={chapter.title} type="button" aria-current={index===active?'step':undefined} aria-controls={id+'-chapter-'+index} onClick={()=>jumpTo(index)}>{chapter.short}</button>)}</nav>
     <div className="story-scenes">
      <div className={'story-scene story-label'+(active===0?' is-active':'')} aria-hidden={moving&&active!==0}>
       <div className="story-product"><DemoPackage letter="X"/></div>
@@ -59,7 +69,7 @@ export default function ScrollStory({motionEnabled=true}){
     <p className="story-demo-note">Temsili görseller · Gerçek ürün veya kullanıcı verisi değildir.</p>
     <div className="story-progress" aria-hidden="true"><span/></div>
    </div>
-   <div className="story-chapters">{chapters.map((chapter,index)=><article key={chapter.title} ref={element=>{steps.current[index]=element;}} className={'story-chapter'+(index===active?' is-current':'')}><p className="story-eyebrow">{chapter.tag}</p><h3>{chapter.title}</h3><p>{chapter.text}</p><Link to={chapter.to}>{chapter.label}</Link></article>)}</div>
+   <div className="story-chapters">{chapters.map((chapter,index)=><article key={chapter.title} ref={element=>{steps.current[index]=element;}} className={'story-chapter'+(index===active?' is-current':'')}><p className="story-eyebrow">{chapter.tag}</p><h3 id={id+'-chapter-'+index} tabIndex={-1}>{chapter.title}</h3><p>{chapter.text}</p><Link to={chapter.to}>{chapter.label}</Link></article>)}</div>
   </div>
  </section>;
 }

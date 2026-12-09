@@ -16,7 +16,7 @@ Proje geliştirme aşamasındadır. Kaynak kod [FitizBaby GitHub deposunda](http
 - Ürün etiketine göre oluşturulan, kaynak bağlantıları içeren genel fayda ve olası risk açıklamaları. Bu bilgiler kişisel tıbbi değerlendirme değildir; kullanıcı tarafından eklenen veriler bağımsız doğrulanmış sayılmaz.
 - Günlük makro takip ekranında ürünleri öğünlere ekleme, miktarlarını değiştirme, öğün kayıtlarından çıkarma ve toplamları izleme.
 - Küçük ekranlara uyarlanan sayfa düzenleri ve mobil menü.
-- Orijinal çizgi roman banner’ı, beyaz/zinc zemin, yeşil vurgu ve sistem sans-serif yazı ailesiyle kaydırmayla ilerleyen ana sayfa anlatımı: etiket, karşılaştırma ve günlük plan sahneleri. Hareket durdurulabilir; cihazın azaltılmış hareket tercihi uygulanır. Görseller temsili olarak işaretlenir.
+- Orijinal çizgi roman banner’ı, beyaz/zinc zemin, yeşil vurgu ve sistem sans-serif yazı ailesiyle kaydırmayla ilerleyen ana sayfa anlatımı: etiket, karşılaştırma ve günlük plan sahneleri. Anlatım adımları düğmelerle ve klavyeyle gezilebilir. Hareket durdurulabilir; cihazın azaltılmış hareket tercihi uygulanır. Görseller temsili olarak işaretlenir.
 
 **Ürün düzenleme ve silme:** Giriş yapan kullanıcı kendi ürünlerini ürün detayından düzenleyip onaylayarak silebilir. Hazır katalogdaki ürünler değiştirilemez. Misafir ürünlerini düzenlemek için önce Hesabım ekranından aktarmak gerekir. Silinen ürün tekrar aktarımda geri gelmez; tarayıcıdaki kaynak kopya korunur. Yeni öğünlerde besin değerleri kaydedilir; ürün sonradan değişse veya silinse bile bu değerler korunur. Eski kayıtlarda ilk günün etiket değerleri bilinmiyorsa aktarım anındaki değerler tahmini aktarım olarak işaretlenir; bulunamayan ürünlerin miktarları korunur ve toplamın eksik olduğu belirtilir.
 
