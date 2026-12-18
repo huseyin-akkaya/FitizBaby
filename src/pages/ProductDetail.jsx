@@ -1,4 +1,5 @@
-import {useEffect} from 'react';
+import {useEffect,useState} from 'react';
+import {getPortionInfo} from '../utils/productPortion.js';
 import IngredientExplorer from '../components/IngredientExplorer';
 import ManageProduct from "../components/ManageProduct";
 import ProductStorageStatus from "../components/ProductStorageStatus";
@@ -30,6 +31,7 @@ function ProductDetail() {
   const product = products.find(item => String(item.id) === String(id));
   const { favoriteIds, toggleFavorite, loading: favoritesLoading, busy: favoritesBusy } = useFavorites();
   const productId=product?.id;
+  const [portionSelection,setPortionSelection]=useState(null);
   useEffect(()=>{if(productId&&location.hash==='#content-analysis')document.getElementById('content-analysis')?.scrollIntoView({block:'start'});},[productId,location.hash]);
 
   if (!product && !catalog.ready) return <main className="mx-auto max-w-xl p-8"><h1 className="text-2xl font-bold">Ürün bilgisi yüklenemedi</h1><div className="mt-4"><ProductStorageStatus /></div><Link to="/products" className="text-green-700 underline">Ürünlere dön</Link></main>;
@@ -47,6 +49,8 @@ function ProductDetail() {
   }
 
   const isFavorite = favoriteIds.includes(product.id);
+  const amount=portionSelection?.productId===product.id?portionSelection.amount:getPortionInfo(product).defaultAmount;
+  const changeAmount=value=>setPortionSelection({productId:product.id,amount:value});
 
   return (
     <main className="min-h-screen bg-zinc-50/70">
@@ -64,7 +68,7 @@ function ProductDetail() {
             <p className="mt-5 text-sm font-medium text-zinc-500">{product.brand}</p>
             <h1 className="mt-1 text-3xl font-bold tracking-tight text-zinc-950 sm:text-4xl"><em>{product.name}</em></h1>
             <p className="mt-4 leading-7 text-zinc-600">{product.description}</p>
-            <ProductHealthBadge product={product} prominent/>
+            <ProductHealthBadge product={product} amount={amount} prominent/>
 
             <button type="button" disabled={favoritesLoading || favoritesBusy} onClick={() => toggleFavorite(product.id)} aria-pressed={isFavorite} className={`mt-6 inline-flex w-fit items-center gap-2 rounded-xl border px-4 py-2.5 text-sm font-semibold transition ${isFavorite ? "border-rose-200 bg-rose-50 text-rose-600" : "border-zinc-200 text-zinc-700 hover:border-rose-200 hover:text-rose-600"}`}>
               <svg viewBox="0 0 24 24" className="h-5 w-5" fill={isFavorite ? "currentColor" : "none"} stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M20.8 4.6a5.5 5.5 0 0 0-7.8 0L12 5.7l-1.1-1.1a5.5 5.5 0 0 0-7.8 7.8l1.1 1.1L12 21l7.8-7.5 1.1-1.1a5.5 5.5 0 0 0-.1-7.8Z" /></svg>
@@ -73,7 +77,7 @@ function ProductDetail() {
 
           </div>
         </article>
-        <ProductHealth key={product.id} product={product} />
+        <ProductHealth key={product.id} product={product} amount={amount} onAmountChange={changeAmount}/>
         <div className="grid gap-6 lg:grid-cols-2">
             <section className="rounded-2xl border border-zinc-200 bg-white p-5 sm:p-6" aria-labelledby="nutrition-title">
               <div className="flex flex-wrap items-end justify-between gap-2">

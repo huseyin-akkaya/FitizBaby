@@ -32,7 +32,7 @@ export default function ProductEvidenceCompare({products}){
   return <section className="rounded-2xl border border-green-200 bg-white p-5 sm:p-6" aria-labelledby="compare-evidence-title">
     <p className="evidence-kicker">İÇERİKTEKİ FARKI ANLA</p>
     <h2 id="compare-evidence-title" className="mt-2 text-xl font-bold">İçerikte dikkat noktaları</h2>
-    <p className="my-3 text-sm leading-6">Başlığa dokun, açıklamayı aç. Bu bölüm kişisel sağlık puanı üretmez.</p>
+    <p className="my-3 text-sm leading-6">Miktar sınıfları 100 g/ml etiket referansına göredir. Tükettiğin miktar için ürün özetinde porsiyon seç.</p>
     <div className="evidence-compare">{products.map(product=>{
       const result=getProductHealth(product);
       const cautions=[...result.cautions.filter(item=>item.id==='allergy'),...result.cautions.filter(item=>item.id!=='allergy')];

@@ -24,11 +24,11 @@ test('All focuses preserve every catalog caution and original proof with at most
  }
 });
 test('Allergy and PKU stay first when a protein focus promotes a contribution',()=>{
- const decision=getProductDecision(fixture({ingredients:['Aspartam']}),'nourish');
+ const product=fixture({ingredients:['Aspartam']});const decision=getProductDecision(product,'nourish',getProductHealth(product),'100');
  assert.deepEqual(decision.primary.map(item=>item.id),['allergy','pku','protein']);
  assert.match(decision.primary[0].fact,/Süt/);assert.match(decision.primary[0].fact,/Fındık/);
  assert.ok(decision.otherCautions.some(item=>item.id==='high-salt'));
- assert.match(decision.focusNote,/Protein: 20 g \/ 100 g/);
+ assert.match(decision.focusNote,/Protein: 20 g \(100 g için\)/);
 });
 test('Sugar and salt alter display order, retain extra sugar findings and do not imply personal suitability',()=>{
  const product=fixture(),sugar=getProductDecision(product,'sugar');
@@ -49,8 +49,9 @@ test('Missing data and unsupported units stay unknown without producing a safety
  }
 });
 test('Moderate values retain their classification and process-related possibilities remain explicitly unmeasured',()=>{
- const moderate=getProductDecision(fixture({protein:0,fiber:0,sugar:0,fat:0,saturatedFat:0,salt:1,ingredients:[],allergenInfo:{contains:[],mayContain:null}}));
- assert.equal(moderate.primary[0].id,'medium-salt');assert.equal(moderate.primary[0].pill,'Orta düzey');
+ const moderateProduct=fixture({protein:0,fiber:0,sugar:0,fat:0,saturatedFat:0,salt:1,ingredients:[],allergenInfo:{contains:[],mayContain:null}});
+ const moderate=getProductDecision(moderateProduct,'general',getProductHealth(moderateProduct),'30');
+ assert.equal(moderate.primary[0].id,'medium-salt');assert.equal(moderate.primary[0].pill,'Porsiyon miktarı');assert.equal(moderate.primary[0].referenceTitle,'Tuz: orta düzey');
  const product=fixture({ingredients:['Pirinç unu'],processingInfo:{method:'baked',source:{url:'https://example.test/process'}},allergenInfo:{contains:[],mayContain:null}});
  const decision=getProductDecision(product),heat=[...decision.primary,...decision.otherCautions].find(item=>item.id==='heat-process');
  assert.equal(heat.pill,'Koşula bağlı');assert.equal(heat.fact,'Üründe ölçüm yok');assert.match(heat.limitation,/sonucuna varılmaz/);
