@@ -1,3 +1,4 @@
+import { products } from '../../src/data/products.js';
 import { randomUUID } from 'node:crypto';
 import express, { Router } from 'express';
 import { z } from 'zod';
@@ -19,6 +20,7 @@ export function createProductsRouter(database) {
   router.use(requireAccount(database, true));
   // Authenticate before allocating the larger, upload-only JSON body.
   router.use(express.json({ limit: '900kb', strict: true }));
+  router.get('/catalog', (_req, res) => res.json({ userId: res.locals.userId, products }));
   router.get('/', async (_req, res) => {
     const userId = res.locals.userId;
     const result = await database.query('SELECT ' + columns + ' FROM user_products WHERE user_id = $1 AND deleted_at IS NULL ORDER BY created_at, id', [userId]);

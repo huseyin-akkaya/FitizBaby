@@ -10,6 +10,13 @@ if((initialEnvironment.NODE_ENV||baseEnvironment.NODE_ENV)!=='test'){
 }
 import { z } from 'zod';
 
+// Render assigns both values at runtime. Local development keeps its loopback defaults.
+if (initialEnvironment.SERVE_WEB === 'true' && initialEnvironment.RENDER_EXTERNAL_URL) {
+  initialEnvironment.APP_PUBLIC_URL ??= initialEnvironment.RENDER_EXTERNAL_URL;
+  initialEnvironment.FRONTEND_ORIGINS ??= initialEnvironment.APP_PUBLIC_URL;
+  initialEnvironment.API_PORT ??= initialEnvironment.PORT || '10000';
+}
+
 const schema = z.object({
   NODE_ENV: z.enum(['development', 'test', 'production']).default('development'),
   API_PORT: z.coerce.number().int().min(1).max(65535).default(3001),

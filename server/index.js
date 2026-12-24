@@ -1,8 +1,10 @@
 import app from './app.js';
+import { mountSite } from './site.js';
 import {startMailWorker} from './mail/outbox.js';
 import { env } from './config.js';
 import { pool, assertRuntimeRole } from './db/pool.js';
 
+if (process.env.SERVE_WEB === 'true') mountSite(app);
 if (pool) {
   try { await assertRuntimeRole(pool); }
   catch { console.error('API başlatılmadı: veritabanı bağlantısını ve sınırlı kullanıcı yetkilerini kontrol et.'); await pool.end(); process.exit(1); }

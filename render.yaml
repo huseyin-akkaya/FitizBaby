@@ -1,0 +1,26 @@
+services:
+  - type: web
+    name: fitizbaby-demo
+    runtime: node
+    branch: deploy/fitizbaby-demo
+    region: frankfurt
+    plan: free
+    autoDeployTrigger: "off"
+    buildCommand: npm ci --include=dev && npm run build
+    startCommand: npm run start:server
+    healthCheckPath: /
+    envVars:
+      - key: NODE_VERSION
+        value: "24"
+      - key: NODE_ENV
+        value: production
+      - key: API_HOST
+        value: "0.0.0.0"
+      - key: SERVE_WEB
+        value: "true"
+      - key: TRUST_PROXY
+        value: "true"
+      - key: MAIL_MODE
+        value: disabled
+      - key: DATABASE_URL
+        sync: false
