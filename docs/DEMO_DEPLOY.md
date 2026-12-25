@@ -70,7 +70,7 @@ try {
 
 ## 4. Kayıt doğrulaması
 
-Üretimde yeni kayıtlar için Neon Auth zorunludur. Demo, kendi genel Neon Auth adresini kullanır. Başka bir kurulumda NEON_AUTH_URL değerini ilgili projenin Auth URL adresine ayarlayın. Veritabanı bağlantısını bu alana yazmayın. 014_neon_verification.sql dahil tüm migration dosyalarını uygulayın. Yerel geliştirmede de doğrulama için NEON_AUTH_URL tanımlanabilir.
+Üretimde yeni kayıtlar için Neon Auth zorunludur. Demo, kendi genel Neon Auth adresini kullanır. Başka bir kurulumda NEON_AUTH_URL değerini ilgili projenin Auth URL adresine ayarlayın. Veritabanı bağlantısını bu alana yazmayın. Neon Auth ayarlarında Domains listesine APP_PUBLIC_URL ile aynı HTTPS site adresini ekleyin. 014_neon_verification.sql dahil tüm migration dosyalarını uygulayın. Yerel geliştirmede de doğrulama için NEON_AUTH_URL tanımlanabilir.
 
 Paylaşımlı e-posta sağlayıcısı demo amaçlıdır. Kodla giriş Neon Auth içinde de bir kimlik oluşturur. FitizBaby parolası Neon Auth'a gönderilmez. Hesap silme işlemi ayrı Neon kimliğini silmez. MAIL_MODE eski parola kurtarma ve bağlantı gönderme akışını yönetir.
 

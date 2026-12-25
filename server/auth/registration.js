@@ -23,7 +23,7 @@ export async function registrationOtp(res, email, otp) {
     if (!endpoint) throw new Error('Not configured');
     const response = await fetch(endpoint + (sending ? '/email-otp/send-verification-otp' : '/sign-in/email-otp'), {
       method: 'POST', redirect: 'error', signal: AbortSignal.timeout(12000),
-      headers: { 'Content-Type': 'application/json' },
+      headers: { 'Content-Type': 'application/json', Origin: env.APP_PUBLIC_URL },
       body: JSON.stringify(sending ? { email, type: 'sign-in' } : { email, otp }),
     });
     if (response.status === 429) return limited();

@@ -10,6 +10,7 @@ test('Production: rejects plain HTTP and uses Secure host-only session cookies b
   const email = 'production-' + Date.now() + '@example.test';
   t.mock.method(globalThis, 'fetch', async (url, options) => {
     if (url.startsWith('http://127.0.0.1:')) return realFetch(url, options);
+    assert.equal(options.headers.Origin, 'https://localhost');
     const data = JSON.parse(options.body);
     assert.equal(data.email, email);
     if (url.endsWith('/email-otp/send-verification-otp')) {
