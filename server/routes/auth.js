@@ -3,17 +3,18 @@ import { Router } from 'express';
 import argon2 from 'argon2';
 import { z } from 'zod';
 import { env } from '../config.js';
+import { registrationOtp, requiresCode } from '../auth/registration.js';
 import { passwordWork } from '../middleware/security.js';
 import { hashOptions, passwordSchema as password } from '../auth/password-policy.js';
 
 const cookieName = env.NODE_ENV === 'production' ? '__Host-fitizbaby_session' : 'fitizbaby_session';
 const duration = 7 * 24 * 60 * 60 * 1000;
 const email = z.email().max(254);
-const registerSchema = z.object({ name: z.string().trim().min(2).max(100), email: z.string().trim().toLowerCase().pipe(email), password }).strict();
+const registerSchema = z.object({ name: z.string().trim().min(2).max(100), email: z.string().trim().toLowerCase().pipe(email), password, code: z.string().regex(/^\d{6}$/).optional() }).strict();
 const loginSchema = z.object({ email: z.string().trim().toLowerCase().pipe(email), password: z.string().min(1).max(128) }).strict();
 const digest = token => createHash('sha256').update(token).digest('hex');
 const cookieOptions = { httpOnly: true, secure: env.NODE_ENV === 'production', sameSite: 'lax', path: '/' };
-export const publicUser = row => ({ id: row.id, name: row.display_name, email: row.email, role: row.role, emailVerified: Boolean(row.email_verified_at && (env.MAIL_MODE!=='resend'&&env.NODE_ENV!=='production'||row.email_verification_source==='resend')) });
+export const publicUser = row => ({ id: row.id, name: row.display_name, email: row.email, role: row.role, emailVerified: Boolean(row.email_verified_at && (env.MAIL_MODE!=='resend'&&env.NODE_ENV!=='production'||['resend','neon'].includes(row.email_verification_source))) });
 function readToken(req) {
   const value = req.headers.cookie?.split(';').map(part => part.trim()).find(part => part.startsWith(cookieName + '='))?.slice(cookieName.length + 1);
   return value && /^[A-Za-z0-9_-]{43}$/.test(value) ? value : null;
@@ -37,16 +38,31 @@ function unavailable(res) { return res.status(503).json({ error: { code: 'DATABA
 
 export function createAuthRouter(database, authLimit) {
   const router = Router();
+  router.post('/registration-code', authLimit, async (req, res) => {
+    const result = registerSchema.pick({ email: true }).safeParse(req.body);
+    if (!result.success) return res.status(400).json({ error: { code: 'INVALID_EMAIL', message: 'Geçerli bir e-posta adresi gir.' } });
+    if (!database) return unavailable(res);
+    if (!requiresCode) return res.status(404).end();
+    if (await registrationOtp(res, result.data.email)) res.json({ sent: true });
+  });
   router.post('/register', authLimit, async (req, res) => {
     const input = parseBody(registerSchema, req.body, res);
     if (!input) return;
     if (!database) return unavailable(res);
+    if (requiresCode) {
+      if (!input.code) return res.status(400).json({ error: { code: 'CODE_REQUIRED', message: 'E-postana gelen altı haneli kodu gir.' } });
+      if (!await registrationOtp(res, input.email, input.code)) return;
+    }
     const passwordHash = await passwordWork(() => argon2.hash(input.password, hashOptions));
     const client = await database.connect();
     try {
       await client.query('BEGIN');
       const result = await client.query('INSERT INTO users (display_name, email, password_hash) VALUES ($1, $2, $3) RETURNING id, display_name, email, role, email_verified_at, email_verification_source', [input.name, input.email, passwordHash]);
       const user = result.rows[0];
+      if (requiresCode) {
+        const verified = await client.query("UPDATE users SET email_verified_at=NOW(), email_verification_source='neon' WHERE id=$1 RETURNING email_verified_at, email_verification_source", [user.id]);
+        Object.assign(user, verified.rows[0]);
+      }
       const token = await session(client, user.id, readToken(req));
       await client.query('COMMIT');
       res.cookie(cookieName, token, { ...cookieOptions, maxAge: duration });

@@ -1,3 +1,4 @@
+import ExtraKeys from "../components/ExtraKeys";
 import ProductHealthBadge from '../components/ProductHealthBadge';
 import {useTodayFeedback} from '../hooks/useTodayFeedback';
 import { useEffect, useMemo, useState } from "react";
@@ -12,6 +13,7 @@ import { useFavorites } from "../hooks/useFavorites";
 import FavoritesStatus from "../components/FavoritesStatus";
 import { readComparedIds, saveComparedIds } from "../utils/comparison";
 
+const searchKey = value => value.trim().toLocaleLowerCase("tr").replaceAll("ı","i").normalize("NFD").replace(/\p{M}/gu, "");
 const initialFilters = { brands: [], minCalories: "", maxCalories: "", minProtein: "", maxProtein: "" };
 const Heart = ({ filled = false }) => <svg viewBox="0 0 24 24" className="h-5 w-5" fill={filled ? "currentColor" : "none"} stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M20.8 4.6a5.5 5.5 0 0 0-7.8 0L12 5.7l-1.1-1.1a5.5 5.5 0 0 0-7.8 7.8l1.1 1.1L12 21l7.8-7.5 1.1-1.1a5.5 5.5 0 0 0-.1-7.8Z" /></svg>;
 
@@ -38,13 +40,13 @@ function Products() {
   const addToCompare = (id) => setCompareIds((current) => current.some((item) => String(item) === String(id) || current.length >= 4) ? current : [...current, id]);
 
   const brands = [...new Set(products.map((product) => product.brand))];
-  const shownBrands = brands.filter((brand) => brand.toLocaleLowerCase("tr").includes(brandSearch.toLocaleLowerCase("tr")));
+  const shownBrands = brands.filter((brand) => searchKey(brand).includes(searchKey(brandSearch)));
   const visibleBrands = showAllBrands ? shownBrands : shownBrands.slice(0, 6);
 
   const results = useMemo(() => {
-    const query = searchQuery.trim().toLocaleLowerCase("tr");
+    const query = searchKey(searchQuery);
     const filtered = products.filter((product) => {
-      const matchesSearch = `${product.name} ${product.brand} ${getProductCategoryNames(product).join(" ")}`.toLocaleLowerCase("tr").includes(query);
+      const matchesSearch = searchKey(`${product.name} ${product.brand} ${getProductCategoryNames(product).join(" ")}`).includes(query);
       return matchesSearch && productBelongsToCategory(product, selectedCategory)
         && (!filters.brands.length || filters.brands.includes(product.brand))
         && (filters.minCalories === "" || (product.calories != null && product.calories >= Number(filters.minCalories)))
@@ -131,7 +133,9 @@ function Products() {
 
         <section className="min-w-0">
           <div className="mb-4 rounded-2xl border border-zinc-200 bg-white p-3 shadow-sm sm:flex sm:items-center sm:gap-3">
-            <label className="relative block min-w-0 flex-1"><span className="sr-only">Ürün, marka veya kategori ara</span><svg viewBox="0 0 24 24" className="absolute left-3.5 top-1/2 h-5 w-5 -translate-y-1/2 text-zinc-400" fill="none" stroke="currentColor" strokeWidth="2"><circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/></svg><input value={searchQuery} onChange={(event) => setFilter("search", event.target.value)} placeholder="Ürün, marka veya kategori ara..." className="w-full rounded-xl bg-zinc-50 py-3 pl-11 pr-4 text-sm outline-none transition focus:ring-2 focus:ring-green-100" /></label>
+            <div className="group min-w-0 flex-1"><label className="relative block"><span className="sr-only">Ürün, marka veya kategori ara</span><svg viewBox="0 0 24 24" className="absolute left-3.5 top-1/2 h-5 w-5 -translate-y-1/2 text-zinc-400" fill="none" stroke="currentColor" strokeWidth="2"><circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/></svg><input id="product-search" value={searchQuery} onChange={(event) => setFilter("search", event.target.value)} placeholder="Ürün, marka veya kategori ara..." className="w-full rounded-xl bg-zinc-50 py-3 pl-11 pr-4 text-sm outline-none transition focus:ring-2 focus:ring-green-100" /></label>
+              <div className="hidden group-focus-within:block"><ExtraKeys id="product-search" value={searchQuery} update={value => setFilter("search", value)} /></div>
+            </div>
             <div className="mt-3 flex items-center gap-2 sm:mt-0"><label className="sr-only" htmlFor="product-sort">Sıralama</label><select id="product-sort" value={sortOption} onChange={(event) => setSortOption(event.target.value)} className="min-w-0 flex-1 rounded-xl border border-zinc-200 bg-white px-3 py-3 text-sm text-zinc-700 outline-none focus:border-green-500 sm:flex-none"><option value="default">Önerilen</option><option value="protein-high">Protein: yüksekten düşüğe</option><option value="sugar-low">Şeker: düşükten yükseğe</option><option value="calories-low">Kalori: düşükten yükseğe</option><option value="calories-high">Kalori: yüksekten düşüğe</option><option value="name-asc">İsim: A–Z</option></select><div className="flex shrink-0 rounded-xl border border-zinc-200 p-1"><button aria-label="Grid görünümü" aria-pressed={view === "grid"} onClick={() => setView("grid")} className={`rounded-lg p-2 ${view === "grid" ? "bg-green-50 text-green-700" : "text-zinc-400"}`}><svg viewBox="0 0 20 20" className="h-5 w-5" fill="currentColor"><path d="M2 2h6v6H2zm10 0h6v6h-6zM2 12h6v6H2zm10 0h6v6h-6z"/></svg></button><button aria-label="Liste görünümü" aria-pressed={view === "list"} onClick={() => setView("list")} className={`rounded-lg p-2 ${view === "list" ? "bg-green-50 text-green-700" : "text-zinc-400"}`}><svg viewBox="0 0 20 20" className="h-5 w-5" fill="currentColor"><path d="M2 3h3v3H2zm5 0h11v3H7zM2 9h3v3H2zm5 0h11v3H7zm-5 6h3v3H2zm5 0h11v3H7z"/></svg></button></div></div>
           </div>
           <div className="mb-4 flex items-center justify-between"><p className="text-sm text-zinc-500"><span className="font-semibold text-zinc-900">{results.length}</span> ürün bulundu</p><p className="text-xs text-zinc-400">Değerler kartta belirtilen 100 g veya 100 ml için</p></div>

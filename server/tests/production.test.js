@@ -5,13 +5,38 @@ import { createApp } from '../app.js';
 import { pool } from '../db/pool.js';
 
 const enabled = process.env.NODE_ENV === 'production' && Boolean(process.env.FITIZBABY_TEST_DATABASE_URL);
-test('Production: rejects plain HTTP and uses Secure host-only session cookies behind trusted TLS proxy', { skip: !enabled }, async () => {
+test('Production: rejects plain HTTP and uses Secure host-only session cookies behind trusted TLS proxy', { skip: !enabled }, async t => {
+  const realFetch = globalThis.fetch;
+  const email = 'production-' + Date.now() + '@example.test';
+  t.mock.method(globalThis, 'fetch', async (url, options) => {
+    if (url.startsWith('http://127.0.0.1:')) return realFetch(url, options);
+    const data = JSON.parse(options.body);
+    assert.equal(data.email, email);
+    if (url.endsWith('/email-otp/send-verification-otp')) {
+      assert.deepEqual(data, { email, type: 'sign-in' });
+      return Response.json({ success: true });
+    }
+    assert.ok(url.endsWith('/sign-in/email-otp'));
+    assert.deepEqual(Object.keys(data), ['email', 'otp']);
+    if (data.otp === '111111') throw new Error('network');
+    if (data.otp === '222222') return Response.json({user:{email:'wrong@example.test',emailVerified:true}});
+    if (data.otp === '333333') return Response.json({user:{email,emailVerified:false}});
+    if (data.otp !== '123456') return Response.json({}, {status:400});
+    return Response.json({user:{email,emailVerified:true}});
+  });
   const server = createApp(pool).listen(0, '127.0.0.1');
   await once(server, 'listening');
   const base = 'http://127.0.0.1:' + server.address().port;
   try {
     assert.equal((await fetch(base + '/api/v1/auth/me')).status, 400);
-    const response = await fetch(base + '/api/v1/auth/register', { method: 'POST', headers: { Origin: 'https://localhost', 'Content-Type': 'application/json', 'X-Forwarded-Proto': 'https' }, body: JSON.stringify({ name: 'Production Test', email: 'production-' + Date.now() + '@example.test', password: 'Only-test-production-passphrase!' }) });
+    const post = (path, data) => fetch(base + '/api/v1/auth/' + path, {method:'POST', headers:{Origin:'https://localhost','Content-Type':'application/json','X-Forwarded-Proto':'https'}, body:JSON.stringify(data)});
+    const register = code => post('register', { name: 'Şule Işık', email, password:'Only-test-production-passphrase!', code });
+    assert.equal((await register()).status, 400);
+    assert.equal((await post('registration-code', {email})).status, 200);
+    assert.equal((await post('registration-code', {email})).status, 429);
+    assert.equal((await register('000000')).status, 400);
+    for (const code of ['111111','222222','333333']) assert.equal((await register(code)).status, 503);
+    const response = await register('123456');
     assert.equal(response.status, 201);
     const cookie = response.headers.get('set-cookie');
     assert.match(cookie, /^__Host-fitizbaby_session=/);
@@ -19,6 +44,7 @@ test('Production: rejects plain HTTP and uses Secure host-only session cookies b
     assert.ok(!/Domain=/i.test(cookie));
     // A mobile client signs in separately after registering in the web browser.
     const user = (await response.json()).user;
+    assert.equal(user.emailVerified, true);
     const login = await fetch(base + '/api/v1/auth/login', {
       method: 'POST',
       headers: { Origin: 'https://localhost', 'Content-Type': 'application/json', 'X-Forwarded-Proto': 'https' },

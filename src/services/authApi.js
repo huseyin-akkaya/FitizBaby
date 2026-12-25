@@ -1,7 +1,7 @@
 export async function authRequest(path, data, signal) {
   let response;
   try {
-    response = await fetch('/api/v1/auth/' + path, { method: data === undefined ? 'GET' : 'POST', credentials: 'same-origin', cache: 'no-store', headers: data === undefined ? {} : { 'Content-Type': 'application/json' }, body: data === undefined ? undefined : JSON.stringify(data), signal: signal || AbortSignal.timeout(10000) });
+    response = await fetch('/api/v1/auth/' + path, { method: data === undefined ? 'GET' : 'POST', credentials: 'same-origin', cache: 'no-store', headers: data === undefined ? {} : { 'Content-Type': 'application/json' }, body: data === undefined ? undefined : JSON.stringify(data), signal: signal || AbortSignal.timeout(30000) });
   } catch (error) {
     if (error.name === 'AbortError') throw error;
     throw new Error('Hesap sunucusuna ulaşılamadı. Backend ve veritabanı kurulumunu kontrol et.', { cause: error });

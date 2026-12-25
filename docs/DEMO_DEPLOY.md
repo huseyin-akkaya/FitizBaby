@@ -1,6 +1,6 @@
 # FitizBaby ders demosunu yayınlama
 
-Bu notlar düşük trafikli bir ders demosu içindir. Kişisel kullanıcıları, sağlık kayıtlarını, yerel e-posta kutusunu ve yedekleri taşımadan boş bir demo veritabanı kullanın. E-posta gönderimi ve parola kurtarma kapalıdır. Bu kurulum genel kullanıma hazır bir üretim hizmeti sayılmaz.
+Bu notlar düşük trafikli bir ders demosu içindir. Kişisel kullanıcıları, sağlık kayıtlarını, yerel e-posta kutusunu ve yedekleri taşımadan boş bir demo veritabanı kullanın. Kayıt kodları Neon Auth ile gönderilir. Parola kurtarma kapalıdır. Bu kurulum genel kullanıma hazır bir üretim hizmeti sayılmaz.
 
 ## 1. Yerel doğrulama
 
@@ -68,6 +68,12 @@ try {
 4. Ana sayfayı, ardından /register ve /api/health yollarını doğrulayın. Sağlık yanıtında database değeri connected olmalı. Render'ın düzenli sağlık kontrolü, gereksiz veritabanı sorgularını önlemek için ana sayfaya gider.
 5. [Ücretsiz plan](https://render.com/docs/free) 15 dakika trafik almayınca uyuyabilir. İlk açılış yaklaşık bir dakika sürebilir. Sunumdan önce kayıt sayfasını kontrol edin. Kota ve harcama ayarlarını hesap panelinde doğrulayın.
 
-## 4. Mobil teslim
+## 4. Kayıt doğrulaması
+
+Üretimde yeni kayıtlar için Neon Auth zorunludur. Demo, kendi genel Neon Auth adresini kullanır. Başka bir kurulumda NEON_AUTH_URL değerini ilgili projenin Auth URL adresine ayarlayın. Veritabanı bağlantısını bu alana yazmayın. 014_neon_verification.sql dahil tüm migration dosyalarını uygulayın. Yerel geliştirmede de doğrulama için NEON_AUTH_URL tanımlanabilir.
+
+Paylaşımlı e-posta sağlayıcısı demo amaçlıdır. Kodla giriş Neon Auth içinde de bir kimlik oluşturur. FitizBaby parolası Neon Auth'a gönderilmez. Hesap silme işlemi ayrı Neon kimliğini silmez. MAIL_MODE eski parola kurtarma ve bağlantı gönderme akışını yönetir.
+
+## 5. Mobil teslim
 
 Flutter tarafında FITIZBABY_URL tek HTTPS kök adresidir. Sonuna eğik çizgi, /register veya /api eklemeyin. GitHub kopyasında parametresiz çalışması için mobil depodaki DEMO.md yönergesini izleyin. Son olarak bilgisayardaki servisler kapalıyken başka ağdaki bir cihazla kayıt, giriş, katalog, favori ve öğün akışını sınayın.

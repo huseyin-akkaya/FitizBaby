@@ -1,10 +1,13 @@
 import BrandMark from '../components/BrandMark';
-import { useState } from "react";
+import { recoveryRequest } from "../services/recoveryApi";
+import { useEffect, useState } from "react";
 import { Link, Navigate, useNavigate } from "react-router-dom";
 import { useAuth } from "../hooks/useAuth";
 
+import ExtraKeys from "../components/ExtraKeys";
+
 function PasswordField({ id, label, value, onChange, autoComplete, visible, onToggle, minLength = 1 }) {
-  return <label htmlFor={id} className="block">
+  return <div className="group"><label htmlFor={id} className="block">
     <span className="mb-1.5 block text-sm font-medium text-zinc-700">{label}</span>
     <span className="relative block">
       <input
@@ -23,7 +26,8 @@ function PasswordField({ id, label, value, onChange, autoComplete, visible, onTo
         {visible ? "Gizle" : "Göster"}
       </button>
     </span>
-  </label>;
+  </label>
+  <div className="hidden group-focus-within:block"><ExtraKeys id={id} value={value} update={text => onChange({target:{value:text}})} /></div></div>;
 }
 
 function AuthPage({ mode = "login" }) {
@@ -38,6 +42,42 @@ function AuthPage({ mode = "login" }) {
   const [feedback, setFeedback] = useState(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
 
+  const [needsCode, setNeedsCode] = useState(null);
+  const [sentTo, setSentTo] = useState("");
+  const [code, setCode] = useState("");
+  const [wait, setWait] = useState(0);
+  useEffect(() => {
+    if (!isRegister) return;
+    let active = true;
+    recoveryRequest('recovery-status').then(result => {
+      if (active) setNeedsCode(result.verificationRequired !== false);
+    }).catch(() => { if (active) setNeedsCode(true); });
+    return () => { active = false; };
+  }, [isRegister]);
+  useEffect(() => {
+    if (!wait) return;
+    const timer = setTimeout(() => setWait(wait - 1), 1000);
+    return () => clearTimeout(timer);
+  }, [wait]);
+  const changeEmail = value => {
+    setEmail(value);
+    setCode("");
+    setSentTo("");
+    setFeedback(null);
+  };
+  const sendCode = async () => {
+    setIsSubmitting(true);
+    setFeedback(null);
+    try {
+      const result = await recoveryRequest("registration-code", {email});
+      if (!result.sent) throw new Error("Doğrulama kodu gönderilemedi.");
+      setSentTo(email);
+      setWait(60);
+      setCode("");
+    } catch (error) {
+      setFeedback({type:"error", text:error.message});
+    } finally { setIsSubmitting(false); }
+  };
   const clearFeedback = () => setFeedback(null);
   const handleSubmit = async (event) => {
     event.preventDefault();
@@ -47,10 +87,12 @@ function AuthPage({ mode = "login" }) {
       return;
     }
 
+    if (isRegister && needsCode === null) return;
+    if (isRegister && needsCode && !sentTo) return sendCode();
     setIsSubmitting(true);
     setFeedback(null);
     try {
-      await authenticate(isRegister ? 'register' : 'login', isRegister ? { name, email, password } : { email, password });
+      await authenticate(isRegister ? 'register' : 'login', isRegister ? { name, email, password, ...(needsCode ? {code} : {}) } : { email, password });
       setFeedback({ type: "success", text: isRegister ? "Hesabın oluşturuldu. Ana sayfana yönlendiriliyorsun." : "Giriş başarılı. Ana sayfana yönlendiriliyorsun." });
       navigate("/today", { replace: true });
     } catch (error) {
@@ -65,7 +107,7 @@ function AuthPage({ mode = "login" }) {
 
   return <main className="min-h-[calc(100vh-5rem)] bg-gradient-to-br from-green-50 via-zinc-50 to-amber-50 px-4 py-8 sm:px-6 sm:py-12">
     <div className="mx-auto grid max-w-6xl items-stretch gap-6 lg:grid-cols-[1fr_0.9fr] lg:gap-8">
-      <section className="relative flex min-h-64 flex-col justify-between overflow-hidden rounded-3xl bg-gradient-to-br from-green-50 via-lime-50 to-amber-50 p-6 text-zinc-900 shadow-xl shadow-green-950/5 sm:p-9 lg:min-h-[600px] lg:p-11">
+      <section className="relative hidden lg:flex min-h-64 flex-col justify-between overflow-hidden rounded-3xl bg-gradient-to-br from-green-50 via-lime-50 to-amber-50 p-6 text-zinc-900 shadow-xl shadow-green-950/5 sm:p-9 lg:min-h-[600px] lg:p-11">
         <div className="relative">
           <div className="flex items-center gap-3">
             <span className="grid h-12 w-12 place-items-center rounded-2xl bg-white ring-1 ring-green-900/10" aria-hidden="true">
@@ -103,30 +145,46 @@ function AuthPage({ mode = "login" }) {
           <p className="mt-2 text-sm leading-6 text-zinc-500">{isRegister ? "Başlamak için bilgilerini gir." : "Hesabına devam etmek için giriş bilgilerini gir."}</p>
 
           <form className="mt-7 space-y-4" onSubmit={handleSubmit}>
-            {isRegister && <label htmlFor="auth-name" className="block">
+            {isRegister && <div className="group"><label htmlFor="auth-name" className="block">
               <span className="mb-1.5 block text-sm font-medium text-zinc-700">Ad soyad</span>
-              <input id="auth-name" type="text" maxLength={100} value={name} onChange={(event) => { setName(event.target.value); clearFeedback(); }} autoComplete="name" required className="w-full rounded-xl border border-zinc-200 bg-white px-3.5 py-3 text-sm text-zinc-900 outline-none transition placeholder:text-zinc-400 focus:border-green-600 focus:ring-4 focus:ring-green-100" placeholder="Adın ve soyadın" />
-            </label>}
-
-            <label htmlFor="auth-email" className="block">
-              <span className="mb-1.5 block text-sm font-medium text-zinc-700">E-posta</span>
-              <input id="auth-email" type="email" maxLength={254} value={email} onChange={(event) => { setEmail(event.target.value); clearFeedback(); }} autoComplete="email" required className="w-full rounded-xl border border-zinc-200 bg-white px-3.5 py-3 text-sm text-zinc-900 outline-none transition placeholder:text-zinc-400 focus:border-green-600 focus:ring-4 focus:ring-green-100" placeholder="ornek@eposta.com" />
+              <input id="auth-name" type="text" minLength={2} maxLength={100} value={name} onChange={(event) => { setName(event.target.value); clearFeedback(); }} autoComplete="name" required className="w-full rounded-xl border border-zinc-200 bg-white px-3.5 py-3 text-sm text-zinc-900 outline-none transition placeholder:text-zinc-400 focus:border-green-600 focus:ring-4 focus:ring-green-100" placeholder="Adın ve soyadın" />
             </label>
+              <div className="hidden group-focus-within:block"><ExtraKeys id="auth-name" value={name} update={setName} /></div>
+            </div>}
+
+            <div className="flex items-end gap-2"><label htmlFor="auth-email" className="block min-w-0 flex-1">
+              <span className="mb-1.5 block text-sm font-medium text-zinc-700">E-posta</span>
+              <input id="auth-email" type="text" inputMode="email" autoCapitalize="none" spellCheck={false} readOnly={isSubmitting} pattern="[^\s@]+@[^\s@]+[.][^\s@]+" maxLength={254} value={email} onChange={(event) => { changeEmail(event.target.value); }} autoComplete="email" required className="w-full rounded-xl border border-zinc-200 bg-white px-3.5 py-3 text-sm text-zinc-900 outline-none transition placeholder:text-zinc-400 focus:border-green-600 focus:ring-4 focus:ring-green-100" placeholder="ornek@eposta.com" />
+            </label>
+              <div className="w-11 pb-1"><ExtraKeys email id="auth-email" value={email} update={changeEmail} /></div>
+            </div>
 
             <PasswordField id="auth-password" label="Şifre" value={password} onChange={(event) => { setPassword(event.target.value); clearFeedback(); }} autoComplete={isRegister ? "new-password" : "current-password"} visible={passwordVisible} onToggle={() => setPasswordVisible((visible) => !visible)} minLength={isRegister ? 15 : 1} />
 
             {isRegister && <PasswordField id="auth-confirm-password" label="Şifreyi tekrar gir" value={confirmPassword} onChange={(event) => { setConfirmPassword(event.target.value); clearFeedback(); }} autoComplete="new-password" visible={passwordVisible} onToggle={() => setPasswordVisible((visible) => !visible)} minLength={15} />}
 
+            {isRegister && needsCode && <div className="rounded-xl bg-green-50 p-3 text-sm text-green-950">
+              {sentTo ? <>
+                <label htmlFor="registration-code" className="block break-words font-medium">{sentTo} adresine gelen 6 haneli kodu gir.</label>
+                <input id="registration-code" inputMode="numeric" autoComplete="one-time-code" required maxLength={6} pattern="[0-9]{6}" value={code}
+                  onChange={event => { setCode(event.target.value.replace(/[^0-9]/g, "")); clearFeedback(); }}
+                  className="mt-2 w-full rounded-xl border border-green-200 bg-white p-3 text-center text-xl tracking-widest"/>
+                <button type="button" disabled={isSubmitting || wait > 0} onClick={sendCode} className="mt-2 font-semibold underline disabled:opacity-60">
+                  {wait ? "Tekrar gönder (" + wait + " sn)" : "Tekrar gönder"}
+                </button>
+              </> : "E-posta adresin kod göndermek için Neon Auth ile paylaşılır. Kodu doğruladıktan sonra hesabın açılır."}
+            </div>}
+
             {feedback && <p role={feedback.type === "error" ? "alert" : "status"} aria-live="polite" className={`rounded-xl px-3.5 py-3 text-sm leading-5 ${feedback.type === "error" ? "bg-rose-50 text-rose-800" : feedback.type === "success" ? "bg-green-50 text-green-900" : "bg-amber-50 text-amber-900"}`}>{feedback.text}</p>}
 
-            <button type="submit" disabled={isSubmitting} className="w-full rounded-xl bg-green-700 px-4 py-3 text-sm font-bold text-white shadow-sm transition hover:bg-green-800 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-green-200 disabled:cursor-wait disabled:opacity-70">
-              {isSubmitting ? "İşleniyor…" : isRegister ? "Hesabımı oluştur" : "Giriş yap"}
+            <button type="submit" disabled={isSubmitting || (isRegister && needsCode === null)} className="w-full rounded-xl bg-green-700 px-4 py-3 text-sm font-bold text-white shadow-sm transition hover:bg-green-800 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-green-200 disabled:cursor-wait disabled:opacity-70">
+              {isSubmitting ? "İşleniyor…" : isRegister && needsCode && !sentTo ? "Doğrulama kodu gönder" : isRegister ? "Hesabımı oluştur" : "Giriş yap"}
             </button>
           </form>
 
           {!isRegister&&<Link to="/forgot-password" className="mt-4 inline-block text-sm font-semibold text-green-800 underline">Parolamı unuttum</Link>}
           <p className="mt-5 rounded-xl border border-zinc-100 bg-zinc-50 px-3.5 py-3 text-xs leading-5 text-zinc-500">
-            Parolan en az 15 karakter olmalı. Hesabınla favorilerine, kendi ürünlerine ve kaydettiğin beslenme kayıtlarına geri dönebilirsin. FitizBaby geliştirme aşamasındadır; e-posta özellikleri test modunda kullanılır.
+            Parolan en az 15 karakter olmalı. Hesabınla favorilerine, kendi ürünlerine ve kaydettiğin beslenme kayıtlarına geri dönebilirsin.
           </p>
 
           <p className="mt-6 text-center text-sm text-zinc-600">

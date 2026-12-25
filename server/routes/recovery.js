@@ -5,6 +5,7 @@ import { Router } from 'express';
 import argon2 from 'argon2';
 import { z } from 'zod';
 import { env } from '../config.js';
+import { requiresCode } from '../auth/registration.js';
 import { lookupUser } from './auth.js';
 import { hashOptions,passwordSchema } from '../auth/password-policy.js';
 import { passwordWork } from '../middleware/security.js';
@@ -25,7 +26,7 @@ async function issue(database,userId,purpose,deliver) {
  try {
   await client.query('BEGIN');
   const owner=await client.query('SELECT email,email_verified_at,email_verification_source FROM users WHERE id=$1 FOR UPDATE',[userId]);
-  if(!owner.rowCount||purpose==='verify'&&owner.rows[0].email_verified_at&&(env.MAIL_MODE!=='resend'||owner.rows[0].email_verification_source==='resend')){await client.query('ROLLBACK');return;}
+  if(!owner.rowCount||purpose==='verify'&&owner.rows[0].email_verified_at&&(env.MAIL_MODE!=='resend'||['resend','neon'].includes(owner.rows[0].email_verification_source))){await client.query('ROLLBACK');return;}
   if(env.MAIL_MODE==='resend'&&owner.rows[0].email!==env.RESEND_TEST_RECIPIENT){await client.query('ROLLBACK');return;}
   const recent=await client.query("SELECT COUNT(*) FILTER (WHERE created_at>NOW()-INTERVAL '1 hour')::int AS count,COUNT(*) FILTER (WHERE created_at>NOW()-INTERVAL '60 seconds')::int AS cooldown FROM account_actions WHERE user_id=$1 AND purpose=$2",[userId,purpose]);
   if(recent.rows[0].count>=5||recent.rows[0].cooldown){await client.query('ROLLBACK');return;}
@@ -44,7 +45,7 @@ async function issue(database,userId,purpose,deliver) {
 }
 export function createRecoveryRouter(database,limits,deliver=writeLocalMail) {
  const router=Router();
- router.get('/recovery-status',(_req,res)=>res.json({delivery:env.MAIL_MODE,testOnly:true,verificationRequired:false}));
+ router.get('/recovery-status',(_req,res)=>res.json({delivery:env.MAIL_MODE,testOnly:true,verificationRequired:requiresCode}));
  router.post('/forgot-password',limits.recoveryAsk,async(req,res)=>{
   const parsed=emailSchema.safeParse(req.body);if(!parsed.success)return fail(res,400,'INVALID_INPUT','Geçerli bir e-posta adresi gir.');
   if(!database||env.MAIL_MODE==='disabled')return unavailable(res);
@@ -82,11 +83,11 @@ export function createRecoveryRouter(database,limits,deliver=writeLocalMail) {
    const action=await client.query('SELECT id,delivery FROM account_actions WHERE token_hash=$1 AND user_id=$2 AND purpose=$3 AND used_at IS NULL AND expires_at>NOW() FOR UPDATE',[hash,userId,purpose]);
    if(!action.rowCount||requireReal&&action.rows[0].delivery!=='resend'){await client.query('ROLLBACK');return invalid(res);}
    if(purpose==='reset') {
-    await client.query("UPDATE users SET password_hash=$2,email_verified_at=COALESCE(email_verified_at,NOW()),email_verification_source=CASE WHEN email_verification_source='resend' THEN 'resend' ELSE $3 END,updated_at=NOW() WHERE id=$1",[userId,passwordHash,action.rows[0].delivery]);
+    await client.query("UPDATE users SET password_hash=$2,email_verified_at=COALESCE(email_verified_at,NOW()),email_verification_source=CASE WHEN email_verification_source IN ('resend','neon') THEN email_verification_source ELSE $3 END,updated_at=NOW() WHERE id=$1",[userId,passwordHash,action.rows[0].delivery]);
     await client.query('DELETE FROM user_sessions WHERE user_id=$1',[userId]);
     await client.query('UPDATE account_actions SET used_at=NOW() WHERE user_id=$1 AND used_at IS NULL',[userId]);
    }else{
-    await client.query("UPDATE users SET email_verified_at=COALESCE(email_verified_at,NOW()),email_verification_source=CASE WHEN email_verification_source='resend' THEN 'resend' ELSE $2 END,updated_at=NOW() WHERE id=$1",[userId,action.rows[0].delivery]);
+    await client.query("UPDATE users SET email_verified_at=COALESCE(email_verified_at,NOW()),email_verification_source=CASE WHEN email_verification_source IN ('resend','neon') THEN email_verification_source ELSE $2 END,updated_at=NOW() WHERE id=$1",[userId,action.rows[0].delivery]);
     await client.query("UPDATE account_actions SET used_at=NOW() WHERE user_id=$1 AND purpose='verify' AND used_at IS NULL",[userId]);
    }
    await client.query('COMMIT');
