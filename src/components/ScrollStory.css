@@ -8,3 +8,44 @@
 /* Direct chapter navigation complements ordinary scrolling. */
 .scroll-story{scroll-margin-top:24px}.story-step-nav{display:flex;gap:6px;padding:0 20px 16px}.story-step-nav button{flex:1;min-width:0;min-height:44px;border:1px solid #cfdccf;border-radius:8px;background:#ffffffa6;color:#3f3f46;padding:8px 10px;font-size:.8125rem;font-weight:600;line-height:1.35;transition:background .2s,color .2s,border-color .2s}.story-step-nav button:hover{background:#fff;border-color:#7cb88c}.story-step-nav button[aria-current=step]{background:#15803d;border-color:#15803d;color:#fff}.story-chapter h3:focus-visible{outline:2px solid #16a34a;outline-offset:8px;border-radius:4px}
 @media(max-width:650px){.story-step-nav{padding:0 12px 10px;gap:5px}.story-step-nav button{font-size:.75rem;padding:7px 5px;min-height:44px}}
+
+/* On narrow screens each illustration belongs to its own chapter. */
+.scroll-story.is-inline .story-layout { display: block; }
+.scroll-story.is-inline .story-visual { position: static; }
+.scroll-story.is-inline .story-heading { margin-bottom: 1.25rem; }
+.scroll-story.is-inline .story-step-nav { display: grid; grid-template-columns: repeat(auto-fit,minmax(min(100%,6.5rem),1fr)); }
+.scroll-story.is-inline .story-visual-top { padding: 1rem; }
+.scroll-story.is-inline .story-step-nav button { font-size: .875rem; overflow-wrap: anywhere; }
+.scroll-story.is-inline .story-chapter { padding: 2rem 0; min-height: 0; }
+.scroll-story.is-inline .story-chapter + .story-chapter { border-top: 1px solid #dce5dd; }
+.scroll-story.is-inline .story-chapter h3 { scroll-margin-top: 6rem; max-width: none; margin: .5rem 0 1rem; }
+.scroll-story.is-inline .story-chapter > p:not(.story-eyebrow) { max-width: 40rem; margin: 0 0 .75rem; }
+.scroll-story.is-inline .story-scene {
+  width: 100%; min-height: 0; margin-bottom: 1rem; padding: 1rem;
+  border-radius: 1rem; overflow-wrap: anywhere; background: #f0fdf4;
+}
+.is-inline .story-label { gap: .625rem; }
+.is-inline .story-product { width: 22%; max-width: 8rem; transform: none; }
+.is-inline .story-label-sheet { width: auto; max-width: 25rem; min-width: 0; margin: 0; padding: 1rem; }
+.is-inline .story-label-sheet > div, .is-inline .story-label-sheet > p,
+.is-inline .story-comparison-lines span, .is-inline .story-day-row { font-size: .875rem; }
+.is-inline .story-label-sheet > span { font-size: .75rem; }
+.is-inline .story-label-sheet br { display: none; }
+.scroll-story.is-inline .story-compare { background: #f6f6f7; }
+.is-inline .story-pair { gap: 1rem; }
+.is-inline .story-comparison-lines { gap: .625rem; text-align: center; }
+.is-inline .story-comparison-lines span { min-width: 0; }
+.is-inline .story-compare > p { font-size: .875rem; text-align: center; }
+.scroll-story.is-inline .story-day { background: #eff6ff; }
+.is-inline .story-day-card { width: 100%; max-width: 22rem; }
+.is-inline .story-day-row { flex-wrap: wrap; }
+.is-inline .story-day-friend { width: 3.5rem; right: 1rem; top: 1rem; bottom: auto; height: 4rem; }
+.is-inline .story-day-card > strong { padding-right: 2.5rem; }
+@media(max-width: 30rem) {
+  .scroll-story.is-inline .story-step-nav { grid-template-columns: 1fr; }
+  .is-inline .story-product, .is-inline .story-day-friend { display: none; }
+  .is-inline .story-label-sheet { width: 100%; }
+  .is-inline .story-day-card > strong { padding-right: 0; }
+  .is-inline .story-comparison-lines { flex-direction: column; text-align: left; }
+  .is-inline .story-comparison-lines i { margin-top: .25rem; }
+}
