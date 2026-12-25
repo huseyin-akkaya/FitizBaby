@@ -36,6 +36,19 @@ async function session(client, userId, previousToken) {
 }
 function unavailable(res) { return res.status(503).json({ error: { code: 'DATABASE_UNAVAILABLE', message: 'Hesap sistemi hazır değil. Yerel veritabanı kurulumunu kontrol et.' } }); }
 
+async function emailTaken(database, address) {
+  // Both routes receive the same trimmed, lowercased address from registerSchema.
+  const result = await database.query('SELECT 1 FROM users WHERE email = $1 LIMIT 1', [address]);
+  return result.rowCount > 0;
+}
+
+function duplicateEmail(res) {
+  return res.status(409).json({ error: {
+    code: 'EMAIL_ALREADY_REGISTERED',
+    message: 'Bu e-posta adresi zaten kayıtlı. Mevcut hesabınla giriş yap.',
+  } });
+}
+
 export function createAuthRouter(database, authLimit) {
   const router = Router();
   router.post('/registration-code', authLimit, async (req, res) => {
@@ -43,12 +56,14 @@ export function createAuthRouter(database, authLimit) {
     if (!result.success) return res.status(400).json({ error: { code: 'INVALID_EMAIL', message: 'Geçerli bir e-posta adresi gir.' } });
     if (!database) return unavailable(res);
     if (!requiresCode) return res.status(404).end();
+    if (await emailTaken(database, result.data.email)) return duplicateEmail(res);
     if (await registrationOtp(res, result.data.email)) res.json({ sent: true });
   });
   router.post('/register', authLimit, async (req, res) => {
     const input = parseBody(registerSchema, req.body, res);
     if (!input) return;
     if (!database) return unavailable(res);
+    if (await emailTaken(database, input.email)) return duplicateEmail(res);
     if (requiresCode) {
       if (!input.code) return res.status(400).json({ error: { code: 'CODE_REQUIRED', message: 'E-postana gelen altı haneli kodu gir.' } });
       if (!await registrationOtp(res, input.email, input.code)) return;
@@ -57,7 +72,12 @@ export function createAuthRouter(database, authLimit) {
     const client = await database.connect();
     try {
       await client.query('BEGIN');
-      const result = await client.query('INSERT INTO users (display_name, email, password_hash) VALUES ($1, $2, $3) RETURNING id, display_name, email, role, email_verified_at, email_verification_source', [input.name, input.email, passwordHash]);
+      const result = await client.query('INSERT INTO users (display_name, email, password_hash) VALUES ($1, $2, $3) ON CONFLICT (email) DO NOTHING RETURNING id, display_name, email, role, email_verified_at, email_verification_source', [input.name, input.email, passwordHash]);
+      // A concurrent signup can finish between the lookup and this insert.
+      if (!result.rowCount) {
+        await client.query('ROLLBACK');
+        return duplicateEmail(res);
+      }
       const user = result.rows[0];
       if (requiresCode) {
         const verified = await client.query("UPDATE users SET email_verified_at=NOW(), email_verification_source='neon' WHERE id=$1 RETURNING email_verified_at, email_verification_source", [user.id]);

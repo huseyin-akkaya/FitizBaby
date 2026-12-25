@@ -91,7 +91,7 @@ test('Real PostgreSQL: failed password transaction rolls back the password and s
 });
 test('Real PostgreSQL: stale old-password login cannot create a session after account password change',{skip:!enabled},async()=>{
  let pause,resume,held=false;const reached=new Promise(resolve=>{pause=resolve;}),continued=new Promise(resolve=>{resume=resolve;});
- const proxy={connect:()=>db.connect(),query:async(sql,params)=>{const result=await db.query(sql,params);if(!held&&sql.includes('FROM users WHERE email = $1')){held=true;pause();await continued;}return result;}};
+ const proxy={connect:()=>db.connect(),query:async(sql,params)=>{const result=await db.query(sql,params);if(!held&&sql.includes('password_hash')&&sql.includes('FROM users WHERE email = $1')){held=true;pause();await continued;}return result;}};
  await api(async(request,register)=>{const a=await register();const pending=request('auth/login',{method:'POST',data:{email:a.email,password}});await reached;try{assert.equal((await post(request,'/password',a,{password,newPassword})).status,200);}finally{resume();}assert.equal((await pending).status,401);assert.equal((await owner.query('SELECT COUNT(*)::int AS n FROM user_sessions WHERE user_id=$1',[a.account])).rows[0].n,0);},proxy);
 });
 test.after(async()=>{await db?.end();await owner?.end();await pool?.end();});

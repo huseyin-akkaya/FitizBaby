@@ -97,6 +97,18 @@ test('Real PostgreSQL: registration stores hashes; private account returns only 
   assert.notEqual((await second.json()).user.id, body.user.id);
   assert.equal((await (await request('/v1/auth/me', { cookie })).json()).user.id, body.user.id);
 }));
+test('Real PostgreSQL: concurrent registrations create only one account and session', { skip: !integration }, async () => withApi(database, async request => {
+  const user = newUser();
+  const responses = await Promise.all([register(request, user), register(request, { ...user, email:' ' + user.email.toUpperCase() + ' ' })]);
+  const [created, duplicate] = responses.sort((a, b) => a.status - b.status);
+  assert.equal(created.status, 201);
+  assert.equal(duplicate.status, 409);
+  assert.equal((await duplicate.json()).error.code, 'EMAIL_ALREADY_REGISTERED');
+  assert.equal(duplicate.headers.has('set-cookie'), false);
+  const rows = await database.query('SELECT id FROM users WHERE email=$1', [user.email.trim().toLowerCase()]);
+  assert.deepEqual(rows.rows, [{id:(await created.json()).user.id}]);
+}));
+
 test('Real PostgreSQL: duplicate email, credential failures, rotation and logout', { skip: !integration }, async () => withApi(database, async request => {
   const user = newUser();
   const original = cookieFrom(await register(request, user));

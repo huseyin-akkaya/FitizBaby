@@ -75,4 +75,29 @@ test('Production: rejects plain HTTP and uses Secure host-only session cookies b
     assert.equal(forgot.status,503);
   } finally { await new Promise(resolve => server.close(resolve)); }
 });
+test('Registered addresses never request or consume a Neon code', { skip: !enabled }, async t => {
+  const email = 'existing-' + Date.now() + '@example.test';
+  const inserted = await pool.query('INSERT INTO users (display_name, email, password_hash) VALUES ($1, $2, $3) RETURNING id', ['Original', email, 'fixture']);
+  const realFetch = globalThis.fetch;
+  const provider = t.mock.method(globalThis, 'fetch', async () => Response.json({success: true}));
+  const server = createApp(pool).listen(0, '127.0.0.1');
+  await once(server, 'listening');
+  try {
+    const base = 'http://127.0.0.1:' + server.address().port + '/api/v1/auth/';
+    const headers = { Origin:'https://localhost', 'Content-Type':'application/json', 'X-Forwarded-Proto':'https' };
+    for (const address of [email, '  ' + email.toUpperCase() + '  ']) {
+      const signup = {name:'Another', email:address, password:'Another-production-passphrase!'};
+      for (const [path, body] of [['registration-code',{email:address}], ['register',signup], ['register',{...signup,code:'123456'}]]) {
+        const response = await realFetch(base + path, {method:'POST', headers, body:JSON.stringify(body)});
+        assert.equal(response.status, 409);
+        assert.equal((await response.json()).error.code, 'EMAIL_ALREADY_REGISTERED');
+        assert.equal(response.headers.has('set-cookie'), false);
+      }
+    }
+    assert.equal(provider.mock.callCount(), 0);
+    const account = await pool.query('SELECT id, display_name, password_hash FROM users WHERE email=$1', [email]);
+    assert.deepEqual(account.rows, [{id:inserted.rows[0].id, display_name:'Original', password_hash:'fixture'}]);
+  } finally { await new Promise(resolve => server.close(resolve)); }
+});
+
 test.after(async () => { await pool?.end(); });
