@@ -1,5 +1,5 @@
-import { getProductsSnapshot } from '../data/catalogStore';
-import { products as catalog } from '../data/catalogStore';
+import { getProductsSnapshot } from '../data/catalogStore.js';
+import { products as catalog } from '../data/catalogStore.js';
 export const COMPARE_STORAGE_KEY = "fitizbaby.compareProductIds";
 
 const storageKey = () => { const scope = getProductsSnapshot().scope; return scope === 'guest' || scope === 'pending' ? COMPARE_STORAGE_KEY : COMPARE_STORAGE_KEY + '.account.' + scope; };
@@ -29,7 +29,7 @@ export function getComparisonResult(products) {
   const reasons = Object.fromEntries(products.map((product) => [product.id, []]));
   const applicable = [];
 
-  const sameReference = products.length > 1 && products.every((product) => product.serving === products[0].serving);
+  const sameReference = products.length > 1 && products.every((product) => product.serving === products[0].serving && (product.family || product.category) === (products[0].family || products[0].category));
   for (const criterion of comparisonCriteria) {
     if (!sameReference) continue;
     const values = products.map((product) => product[criterion.key]);

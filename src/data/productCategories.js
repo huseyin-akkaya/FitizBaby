@@ -6,9 +6,20 @@ export const categoryDefinitions = [
   { name: "Atıştırmalık", icon: "🍫" },
   { name: "İçecekler", icon: "🥤" },
   { name: "Protein Kaynakları", icon: "💪" },
+  {"name":"Soslar ve Salça","icon":"🍅"},
+  {"name":"Konserve ve Turşu","icon":"🥫"},
+  {"name":"Dondurulmuş Gıdalar","icon":"🧊"},
+  {"name":"Bakliyat ve Makarna","icon":"🍝"},
+  {"name":"Hazır Yemekler","icon":"🍲"},
+  {"name":"Tatlı ve Dondurma","icon":"🍨"},
+  {"name":"Şarküteri","icon":"🥓"},
+  {"name":"Kuruyemiş ve Kuru Meyve","icon":"🥜"},
+  {"name":"Zeytin ve Yağ","icon":"🫒"},
+  {"name":"Meyve","icon":"🍓"},
+  {"name":"Kakao ve Kahve","icon":"☕"},
 ];
 
-export const homeCategoryShortcuts = categoryDefinitions.filter(({ name }) => name !== "Protein Kaynakları");
+export const homeCategoryShortcuts = categoryDefinitions.slice(0, 6);
 
 const categoryAliases = {
   "Et & Tavuk": ["Protein Kaynakları"],

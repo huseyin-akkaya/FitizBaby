@@ -1,4 +1,5 @@
-import { products as builtInProducts } from './products';
+import {inScope} from './productScope.js';
+import { products as builtInProducts } from './products.js';
 
 const KEY = 'fitizbaby-custom-products-v1';
 const listeners = new Set();
@@ -15,6 +16,7 @@ export function validateProduct(input) {
   for (const key of ['name', 'brand', 'category']) {
     if (typeof input[key] !== 'string' || !input[key].trim() || input[key].length > 120) return 'Ürün adı, marka ve kategori alanlarını doldur (en fazla 120 karakter).';
   }
+  if (!inScope(input)) return 'Alkol ve tütün ürünleri kataloğa eklenemez.';
   if (!['100 g', '100 ml'].includes(input.serving)) return 'Referans ölçüyü seç.';
   for (const key of numericFields) {
     const value = input[key];

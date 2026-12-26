@@ -1,6 +1,6 @@
-import { fewerAlternative } from '../utils/labelReview.js';
+import { fewerAlternative, similarProducts } from '../utils/labelReview.js';
 import { saveComparedIds } from '../utils/comparison.js';
-import { LabelPanel } from '../components/LabelReview';
+import { LabelPanel, LabelBadge } from '../components/LabelReview';
 import {useEffect,useState} from 'react';
 import {getPortionInfo} from '../utils/productPortion.js';
 import IngredientExplorer from '../components/IngredientExplorer';
@@ -34,6 +34,7 @@ function ProductDetail() {
   const product = products.find(item => String(item.id) === String(id));
   const { favoriteIds, toggleFavorite, loading: favoritesLoading, busy: favoritesBusy } = useFavorites();
   const productId=product?.id;
+  const similar=product ? similarProducts(product,products) : [];
   const alternative=product && fewerAlternative(product,products);
   const [portionSelection,setPortionSelection]=useState(null);
   useEffect(()=>{if(productId&&location.hash==='#content-analysis')document.getElementById('content-analysis')?.scrollIntoView({block:'start'});},[productId,location.hash]);
@@ -88,6 +89,22 @@ function ProductDetail() {
           <Link to="/compare" onClick={()=>saveComparedIds([product.id,alternative.id])}
             className="inline-block rounded-xl bg-green-700 px-4 py-3 text-sm font-semibold text-white">İki etiketi karşılaştır</Link>
         </div>}
+        {similar.length>0 && <section aria-labelledby="similar-title" className="rounded-2xl border border-zinc-200 bg-white p-4 sm:p-6">
+          <h2 id="similar-title" className="text-xl font-bold">Benzer ürünler ({similar.length})</h2>
+          <p className="mb-3 mt-1 text-sm text-zinc-600">{product.family} grubundaki seçenekleri bu ürünle karşılaştır.</p>
+          <div className="grid gap-3 md:grid-cols-2">
+            {similar.map(other=><article key={other.id} className="flex min-w-0 items-start gap-2 rounded-xl border border-zinc-200 p-3">
+              <img loading="lazy" src={other.image} alt="" className="h-16 w-14 shrink-0 object-contain"/>
+              <div className="flex min-w-0 flex-col items-start [overflow-wrap:anywhere]">
+                <p className="text-xs text-zinc-600">{other.brand} · {other.serving}</p>
+                <Link className="font-semibold hover:underline" to={'/products/'+other.id}>{other.name}</Link>
+                <LabelBadge product={other}/>
+                <Link to="/compare" aria-label={other.brand+' '+other.name+' ile karşılaştır'} onClick={()=>saveComparedIds([product.id,other.id])}
+                  className="mt-2 rounded-lg bg-green-50 px-3 py-3 text-sm font-semibold text-green-900 hover:bg-green-100">Karşılaştır</Link>
+              </div>
+            </article>)}
+          </div>
+        </section>}
         <ProductHealth key={product.id} product={product} amount={amount} onAmountChange={changeAmount}/>
         <div className="grid gap-6 lg:grid-cols-2">
             <section className="rounded-2xl border border-zinc-200 bg-white p-5 sm:p-6" aria-labelledby="nutrition-title">

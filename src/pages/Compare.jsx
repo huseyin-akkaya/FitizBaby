@@ -13,8 +13,8 @@ const nutrientRows = [
   ["Yağ", "fat", "g", "low"], ["Doymuş yağ", "saturatedFat", "g", "low"],
   ["Trans yağ", "transFat", "g", "low"], ["Lif", "fiber", "g", "high"], ["Tuz", "salt", "g", "low"],
 ];
-const sweetenerPattern = /tatlandırıcı|sukraloz|steviol|aspartam|asesülfam|sorbitol|maltitol|eritritol/i;
-const palmPattern = /palm yağı|palmiye yağı/i;
+import {reviewLabel} from '../utils/labelReview';
+const normalize = text=>text.trim().toLocaleLowerCase('tr').replaceAll('ı','i').normalize('NFD').replace(/\p{M}/gu,'');
 
 function ComparisonTable({ products, heading, nutrition = false, children }) {
   return <div className="comparison-table">
@@ -58,14 +58,15 @@ function Compare() {
   const selected = useMemo(() => selectedIds.map((id) => products.find((product) => String(product.id) === String(id))).filter(Boolean), [products, selectedIds]);
   const categories = useMemo(() => ["Tümü", ...getProductCategories(products)], [products]);
   const filteredProducts = useMemo(() => {
-    const normalized = query.trim().toLocaleLowerCase("tr");
+    const normalized = normalize(query);
     return products.filter((product) => !selectedIds.some((id) => String(id) === String(product.id))
       && productBelongsToCategory(product, category)
-      && `${product.name} ${product.brand} ${getProductCategoryNames(product).join(" ")}`.toLocaleLowerCase("tr").includes(normalized));
-  }, [products, query, category, selectedIds]);
+      && normalize(`${product.name} ${product.brand} ${product.family || ""} ${getProductCategoryNames(product).join(" ")}`).includes(normalized))
+      .sort((a,b)=>Number(b.family===selected[0]?.family)-Number(a.family===selected[0]?.family));
+  }, [products, query, category, selectedIds, selected]);
   const result = useMemo(() => getComparisonResult(selected), [selected]);
   const sameServing = selected.length > 1 && selected.every((product) => product.serving === selected[0].serving);
-  const mixedCategories = new Set(selected.map((product) => product.category)).size > 1;
+  const mixedCategories = new Set(selected.map((product) => product.family || product.category)).size > 1;
 
   useEffect(() => {
     saveComparedIds(selectedIds);
@@ -76,9 +77,10 @@ function Compare() {
   };
   const removeProduct = (id) => setSelectedIds((current) => current.filter((item) => String(item) !== String(id)));
   const cleanList = (items) => items?.length ? items.join(", ") : "Kaynakta belirtilmemiş";
-  const signal = (product, pattern) => {
-    if (!product.ingredients?.length || !product.ingredientSource?.url) return "Bilgi mevcut değil";
-    return product.ingredients.some((item) => pattern.test(item)) ? "İçerik listesinde belirtilmiş" : "Listelenmemiş";
+  const signal = (product, label) => {
+    const info=reviewLabel(product);
+    if (info?.signals.includes(label)) return "Etikette belirtilmiş";
+    return info?.rankable ? "Eşleşme yok" : "Bilgi eksik";
   };
 
   return <main className="comparison-page min-h-screen bg-zinc-50/70">
@@ -87,14 +89,14 @@ function Compare() {
 
       <section className="rounded-2xl border border-zinc-200 bg-white p-5 shadow-sm sm:p-6" aria-labelledby="choose-title">
         <div className="flex flex-wrap items-start justify-between gap-3"><div><h2 id="choose-title" className="text-lg font-bold text-zinc-900">Ürünlerini seç</h2><p className="mt-1 text-sm text-zinc-500">En az 2, en fazla 4 ürün. {selected.length}/4 seçili</p></div><Link to="/products" className="text-sm font-semibold text-green-700 hover:text-green-800">Ürün kataloğuna git →</Link></div>
-        <div className="mt-4 flex flex-wrap gap-2">{selected.map((product) => <span key={product.id} className="inline-flex min-w-0 max-w-full items-center gap-2 rounded-full border border-green-200 bg-green-50 py-1.5 pl-2 pr-1.5 text-sm text-green-900"><img src={product.image} alt="" className="h-7 w-7 rounded-full bg-white object-contain" />{product.name}<button type="button" onClick={() => removeProduct(product.id)} aria-label={`${product.name} karşılaştırmadan çıkar`} className="flex h-6 w-6 items-center justify-center rounded-full text-green-800 hover:bg-green-100">×</button></span>)}{selected.length === 0 && <p className="rounded-xl bg-zinc-50 px-4 py-3 text-sm text-zinc-500">Karşılaştırmaya başlamak için aşağıdan ürün ekle.</p>}</div>
+        <div className="mt-4 flex flex-wrap gap-2">{selected.map((product) => <span key={product.id} className="inline-flex min-w-0 max-w-full items-center gap-2 rounded-full border border-green-200 bg-green-50 py-1.5 pl-2 pr-1.5 text-sm text-green-900"><img loading="lazy" src={product.image} alt="" className="h-7 w-7 rounded-full bg-white object-contain" />{product.name}<button type="button" onClick={() => removeProduct(product.id)} aria-label={`${product.name} karşılaştırmadan çıkar`} className="flex h-6 w-6 items-center justify-center rounded-full text-green-800 hover:bg-green-100">×</button></span>)}{selected.length === 0 && <p className="rounded-xl bg-zinc-50 px-4 py-3 text-sm text-zinc-500">Karşılaştırmaya başlamak için aşağıdan ürün ekle.</p>}</div>
         {selected.length < 4 && <div className="mt-5 grid grid-cols-1 gap-3 sm:grid-cols-[minmax(0,1fr)_220px]"><label><span className="sr-only">Ürün ara</span><input value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Ürün veya marka ara..." className="w-full rounded-xl border border-zinc-200 px-4 py-3 text-sm outline-none focus:border-green-500 focus:ring-2 focus:ring-green-100" /></label><label><span className="sr-only">Kategori seç</span><select value={category} onChange={(event) => setCategory(event.target.value)} className="w-full rounded-xl border border-zinc-200 bg-white px-4 py-3 text-sm text-zinc-700 outline-none focus:border-green-500">{categories.map((item) => <option key={item}>{item}</option>)}</select></label></div>}
         {selected.length < 4 && <div className="mt-3 grid max-h-64 gap-2 overflow-y-auto sm:grid-cols-2 lg:grid-cols-3">{filteredProducts.length ? filteredProducts.map((product) => <button key={product.id} type="button" onClick={() => addProduct(product.id)} className="flex min-w-0 items-center gap-3 rounded-xl border border-zinc-200 p-3 text-left transition hover:border-green-300 hover:bg-green-50/50"><img src={product.image} alt="" className="h-12 w-12 shrink-0 rounded-lg bg-zinc-50 object-contain p-1" /><span className="min-w-0 flex-1"><span className="block text-sm font-semibold text-zinc-900">{product.name}</span><span className="block text-xs text-zinc-500">{product.brand} · {product.category}</span></span><span className="text-lg font-medium text-green-700">+</span></button>) : <p className="py-4 text-sm text-zinc-500">Bu filtreyle eklenebilecek ürün yok.</p>}</div>}
         {selected.length === 4 && <p className="mt-4 text-sm text-zinc-500">Dört ürün seçildi. Başka bir ürün eklemek için önce birini kaldır.</p>}
       </section>
 
       {selected.some(product => product.userProvided) && <p className="mt-5 rounded-xl border border-amber-200 bg-amber-50 p-4 text-sm text-amber-900">Karşılaştırmada kullanıcı tarafından eklenen ürün var. Bu ürünün etiket verileri bağımsız doğrulanmadı; sonuç girilen bilgilere dayanır.</p>}
-      {mixedCategories && <div className="mt-5 rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm leading-6 text-amber-900"><strong>Kategori uyarısı:</strong> Farklı kategorilerdeki ürünleri karşılaştırıyorsun. Besin ve içerik bilgileri yan yana gösterilir; sonuç kendi başına kişisel beslenme hedefine göre seçim anlamına gelmez.</div>}
+      {mixedCategories && <div className="mt-5 rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm leading-6 text-amber-900">Farklı ürün türleri seçtin. İçerikler gösterilir ancak genel bir sıralama yapılmaz.</div>}
       {selected.length === 1 && <div className="mt-6 rounded-2xl border border-dashed border-zinc-300 bg-white p-8 text-center"><h2 className="font-semibold text-zinc-900">Karşılaştırmak için bir ürün daha ekle</h2><p className="mt-1 text-sm text-zinc-500">Arama alanından ikinci ürünü seçtiğinde tablolar ve sonuç burada görünür.</p></div>}
       {selected.length === 0 && <div className="mt-6 rounded-2xl border border-dashed border-zinc-300 bg-white p-8 text-center"><h2 className="font-semibold text-zinc-900">Karşılaştırma henüz başlamadı</h2><p className="mt-1 text-sm text-zinc-500">Ürün ara veya ürün kataloğundan karşılaştırma listene ürün ekle.</p></div>}
 
@@ -110,7 +112,7 @@ function Compare() {
             {nutrientRows.map(([label, key, unit, direction]) => {
               const values = selected.map(product => product[key]);
               if (values.every(value => value == null)) return null;
-              const comparable = sameServing && direction && values.every(Number.isFinite);
+              const comparable = !mixedCategories && sameServing && direction && values.every(Number.isFinite);
               const best = comparable ? (direction === "high" ? Math.max(...values) : Math.min(...values)) : null;
               return <ComparisonRow key={key} products={selected} label={label}
                 hint={!direction ? "Hedefe göre değişir" : undefined}
@@ -140,8 +142,8 @@ function Compare() {
                 <p><strong>Eser miktar</strong> · {product.allergenInfo.mayContain === null ? "Kaynakta belirtilmemiş" : cleanList(product.allergenInfo.mayContain)}</p>
               </> : "Bilgi mevcut değil"
             } />
-            {[["Tatlandırıcı", sweetenerPattern], ["Palm yağı", palmPattern]].map(([label, pattern]) =>
-              <ComparisonRow key={label} label={label} products={selected} value={product => signal(product, pattern)} />
+            {["Tatlandırıcı", "Palm yağı", "Şeker veya şurup", "Nitrit veya nitrat", "Sülfit"].map(label =>
+              <ComparisonRow key={label} label={label} products={selected} value={product => signal(product, label)} />
             )}
           </ComparisonTable>
           <p className="border-t border-zinc-100 px-5 py-3 text-sm leading-6 text-zinc-600">Tatlandırıcı ve palm yağı satırları yalnızca kaynaklı içerik listesinde terim bulunmasına bakar; listelenmemesi kesin yokluk beyanı değildir. Alerjen veya katkı bilgisi, kişisel hassasiyetler bilinmeden puanlanmaz.</p>

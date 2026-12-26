@@ -2,7 +2,6 @@ import { LabelPanel } from './LabelReview';
 import { useEffect, useMemo, useState } from "react";
 import { Link } from "react-router-dom";
 import { useProducts } from "../hooks/useProducts";
-import { getProductCategories, productBelongsToCategory } from "../data/productCategories";
 import { saveComparedIds } from "../utils/comparison";
 
 const criteria = [
@@ -28,13 +27,12 @@ function SmartCompareModal({ onClose }) {
 
   const groups = useMemo(() => {
     const grouped = new Map();
-    getProductCategories(products).forEach((category) => {
-      products.filter((product) => productBelongsToCategory(product, category)).forEach((product) => {
-        const key = `${category}::${product.serving}`;
-        if (!grouped.has(key)) grouped.set(key, { key, category, serving: product.serving, products: [] });
-        grouped.get(key).products.push(product);
-      });
-    });
+    for (const product of products) {
+      const category = product.family || product.category;
+      const key = category+'::'+product.serving;
+      if (!grouped.has(key)) grouped.set(key,{key,category,serving:product.serving,products:[]});
+      grouped.get(key).products.push(product);
+    }
     return [...grouped.values()]
       .filter((group) => group.products.length > 1)
       .sort((a, b) => a.category.localeCompare(b.category, "tr") || a.serving.localeCompare(b.serving, "tr"));

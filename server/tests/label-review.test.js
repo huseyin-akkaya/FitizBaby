@@ -1,7 +1,9 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { products } from '../../src/data/products.js';
-import { fewerAlternative, reviewLabel, byAdditives, labelVerdict } from '../../src/utils/labelReview.js';
+import { inScope } from '../../src/data/productScope.js';
+import { getComparisonResult } from '../../src/utils/comparison.js';
+import { similarProducts, passesExclusions, fewerAlternative, reviewLabel, byAdditives, labelVerdict } from '../../src/utils/labelReview.js';
 
 const [uno,epmek] = products.filter(p=>p.category==='Ekmek ve Lavaş');
 const custom = ingredientsText=>reviewLabel({ingredientsText,userProvided:true});
@@ -34,7 +36,7 @@ test('K14 · comparison and sorting use independent ingredient labels',()=>{
   assert.match(labelVerdict([uno,products[0]]),/Farklı/);
   assert.equal(reviewLabel(products.find(p=>p.id===7)).preservatives.length,1);
   assert.equal(reviewLabel(products.find(p=>p.id===13)).items.length,9);
-  assert.ok(products.every(p=>reviewLabel(p)?.rankable));
+  assert.ok(products.filter(p=>p.id<=26).every(p=>reviewLabel(p)?.rankable));
 });
 
 test('K15 · missing and self-reported labels cannot lead',()=>{
@@ -42,5 +44,45 @@ test('K15 · missing and self-reported labels cannot lead',()=>{
   for (const other of [{...epmek,ingredients:[]},{...epmek,userProvided:true},{...epmek,ingredientSource:null},{...epmek,ingredients:['E9999']}]) {
     assert.match(labelVerdict([uno,other]),/sıralama yapılmadı/);
     assert.deepEqual([other,uno,epmek].sort(byAdditives),[epmek,uno,other]);
+  }
+});
+
+test('K16 · each catalog entry has five distinct peers, no unrelated substitutes',()=>{
+  assert.ok(products.length>=500);
+  for (const field of [p=>p.id,p=>p.ingredientSource.url,p=>p.brand+' '+p.name]) {
+    assert.equal(new Set(products.map(field)).size,products.length);
+  }
+  for (const p of products) {
+    assert.ok(inScope(p) && p.family && reviewLabel(p),p.name);
+    const peers=similarProducts(p,products);
+    assert.ok(new Set(peers.map(q=>q.id)).size>=5,p.name);
+    assert.ok(peers.every(q=>q.id!==p.id && p.family===q.family));
+    const recommended=fewerAlternative(p,products);
+    if(recommended) assert.ok(peers.includes(recommended) && reviewLabel(recommended).rankable);
+  }
+  for(const name of ['BİRA','Kırmızı Şarap','Sigara','Tütün','Elektronik sigara']) assert.equal(inScope({name,category:'Diğer'}),false);
+  assert.ok(inScope({name:'Şarap sirkesi',category:'Sirke'}));
+});
+
+test('K17 · notices use positive declarations and the stated role of sulphites',()=>{
+  const warnings=custom('Palm yağı, şeker, kafein, aroma verici, E250, E955, E120, E621');
+  for(const key of ['Tatlandırıcı','Kafein','Şeker veya şurup','Aroma verici','Nitrit veya nitrat','Lezzet artırıcı','Renklendirici','Palm yağı']) assert.ok(warnings.signals.includes(key),key);
+  assert.deepEqual(custom('Şeker içermez, palm yağı yoktur, tatlandırıcı içermez, laktoz').signals,[]);
+  for(const prefix of ['Un işlem maddesi','Antioksidan']) {
+    const label=custom(prefix+' (sodyum metabisülfit)');
+    assert.ok(label.signals.includes('Sülfit'));
+    assert.equal(label.declared,false);
+  }
+  assert.equal(custom('Koruyucu (E223)').declared,true);
+});
+
+test('K18 · exclusions and comparison respect missing data, family and reference',()=>{
+  assert.ok(!passesExclusions(uno,['Koruyucu']));
+  assert.ok(passesExclusions(epmek,['Koruyucu','Palm yağı']));
+  const partial=products.find(p=>!reviewLabel(p)?.rankable);
+  assert.ok(partial && !passesExclusions(partial,['Kafein']));
+  assert.match(labelVerdict([uno,partial]),/sıralama yapılmadı/);
+  for(const other of [{...uno,id:9999,family:'Tost ekmeği'},{...uno,id:9999,serving:'100 ml'}]){
+    assert.deepEqual(getComparisonResult([uno,other]).applicable,[]);
   }
 });

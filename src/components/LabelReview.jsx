@@ -10,18 +10,18 @@ function summary(label) {
 export function LabelBadge({product}) {
   const label = reviewLabel(product);
   const style = label?.declared ? 'bg-amber-100 text-amber-950' : 'bg-zinc-100 text-zinc-700';
-  return <span className={'mt-2 w-fit rounded-lg px-2 py-1 text-xs font-semibold '+style}>
+  return <><span className={'mt-2 w-fit rounded-lg px-2 py-1 text-xs font-semibold '+style}>
     {summary(label)}
-  </span>;
+  </span>{label?.signals.length>0 && <span className="mt-1 text-xs leading-5 text-zinc-600">{label.signals.slice(0,2).join(" · ")}{label.signals.length>2 && " · +"+(label.signals.length-2)}</span>}</>;
 }
 
 function LabelCard({product, compare}) {
   const label = reviewLabel(product);
   const source = product.ingredientSource;
   const groups = new Map();
-  for (const {group,name} of label?.items ?? []) {
+  for (const {group,name,code} of label?.items ?? []) {
     if (!groups.has(group)) groups.set(group, []);
-    groups.get(group).push(name);
+    groups.get(group).push(name+' ('+code+')');
   }
   return <article className="min-w-0 rounded-xl border border-zinc-200 bg-white p-4 [overflow-wrap:anywhere]">
     {compare && <h3 className="mb-3 font-bold text-zinc-900">{product.brand} · {product.name}</h3>}
@@ -34,6 +34,9 @@ function LabelCard({product, compare}) {
         <strong>Koruyucu beyanı var</strong>
         {label.preservatives.map(item=><div key={item}>{item}</div>)}
       </div> : <p className="mt-1 text-sm text-zinc-600">Koruyucu eşleşmesi yok.</p>}
+      {label.signals.length>0 && <ul className="mt-3 flex flex-wrap gap-1.5" aria-label="Etikette belirtilenler">
+        {label.signals.map(signal=><li key={signal} className="rounded-md bg-orange-50 px-2 py-1 text-xs font-semibold text-orange-950">{signal}</li>)}
+      </ul>}
       {label.unknown.length>0 && <p className="mt-2 text-sm text-amber-900">Kontrol et · {label.unknown.join(', ')}</p>}
       {groups.size>Number(groups.has('Koruyucu')) && <details className="mt-2 text-sm">
         <summary className="cursor-pointer py-3 font-semibold text-green-800">Katkıları işlevlerine göre incele</summary>
@@ -58,6 +61,6 @@ export function LabelPanel({products}) {
     <div className={'mt-4 grid gap-3 '+(compare ? 'sm:grid-cols-2' : '')}>
       {products.map(product=><LabelCard key={product.id} product={product} compare={compare}/>)}
     </div>
-    <p className="mt-3 text-sm leading-6 text-zinc-700">Tanınan katkılar ad veya E koduna göre bir kez sayılır. Eşleşme olmaması katkısızlığı kanıtlamaz. Sayı, miktarı veya ürünün ne kadar sağlıklı olduğunu göstermez. Güncel ambalajı kontrol et. <a className="font-semibold text-green-800 underline" href="https://www.efsa.europa.eu/en/topics/topic/food-additives" target="_blank" rel="noreferrer">EFSA · Gıda katkıları</a></p>
+    <p className="mt-3 text-sm leading-6 text-zinc-700">Tanınan katkılar ad veya E koduna göre bir kez sayılır. Eşleşme olmaması katkısızlığı kanıtlamaz. Sayı, miktarı veya ürünün ne kadar sağlıklı olduğunu göstermez. Güncel ambalajı kontrol et. <a className="font-semibold text-green-800 underline" href="https://www.efsa.europa.eu/en/topics/topic/food-additives" target="_blank" rel="noreferrer">EFSA · Gıda katkıları</a> · <a className="font-semibold text-green-800 underline" href="https://www.food.gov.uk/business-guidance/approved-additives-and-e-numbers" target="_blank" rel="noreferrer">E kodları</a></p>
   </section>;
 }

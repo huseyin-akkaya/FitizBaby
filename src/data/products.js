@@ -1,5 +1,6 @@
 // null = source does not confirm this nutrient. Never substitute zero.
-export const products = [
+import { extendCatalog } from './labels/index.js';
+const base = [
   {
     "id": 1,
     "name": "Protein Sade Süt 1 L",
@@ -1154,4 +1155,5 @@ export const products = [
     "nutritionNote": "Üretici besin tablosu ve ayrıntılı alerjen beyanı paylaşmamış. Unun türünü ve güncel ambalajı kontrol et."
   }
 ];
+export const products = extendCatalog(base);
 export const getProductById = id => products.find(product => String(product.id) === String(id));
