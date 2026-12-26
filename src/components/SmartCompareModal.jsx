@@ -1,3 +1,4 @@
+import { LabelPanel } from './LabelReview';
 import { useEffect, useMemo, useState } from "react";
 import { Link } from "react-router-dom";
 import { useProducts } from "../hooks/useProducts";
@@ -84,7 +85,8 @@ function SmartCompareModal({ onClose }) {
           <label className="block"><span className="mb-2 block text-sm font-semibold text-zinc-800">2. ürün</span><select value={secondId} onChange={(event) => setSecondId(event.target.value)} className="w-full rounded-xl border border-zinc-200 bg-white px-3.5 py-3 text-sm text-zinc-800 outline-none focus:border-green-500 focus:ring-2 focus:ring-green-100"><option value="">Ürün seç</option>{groupProducts.filter((product) => String(product.id) !== firstId).map((product) => <option key={product.id} value={product.id}>{product.brand} · {product.name}</option>)}</select></label>
         </div>
 
-        <fieldset><legend className="mb-2 text-sm font-semibold text-zinc-800">Bu seçimde önceliğin ne?</legend><div className="flex flex-wrap gap-2">{availableCriteria.map((item) => <button key={item.key} type="button" onClick={() => setCriterionKey(item.key)} aria-pressed={criterion?.key === item.key} className={`rounded-full border px-3 py-2 text-xs font-semibold transition sm:text-sm ${criterion?.key === item.key ? "border-green-600 bg-green-600 text-white" : "border-zinc-200 bg-white text-zinc-600 hover:border-green-300 hover:text-green-800"}`}>{item.label}</button>)}</div>{availableCriteria.length === 0 && <p className="mt-2 text-sm text-zinc-500">Bu ürün grubu için karşılaştırılabilir ölçüt bilgisi bulunmuyor.</p>}</fieldset>
+        {first && second && <LabelPanel products={[first, second]} />}
+        <fieldset><legend className="mb-2 text-sm font-semibold text-zinc-800">Bu seçimde önceliğin ne?</legend><div className="flex flex-wrap gap-2">{availableCriteria.map((item) => <button key={item.key} type="button" onClick={() => setCriterionKey(item.key)} aria-pressed={criterion?.key === item.key} className={`rounded-full border px-3 py-2 text-xs font-semibold transition sm:text-sm ${criterion?.key === item.key ? "border-green-600 bg-green-600 text-white" : "border-zinc-200 bg-white text-zinc-600 hover:border-green-300 hover:text-green-800"}`}>{item.label}</button>)}</div>{availableCriteria.length === 0 && <p className="mt-2 text-sm text-zinc-500">Ortak besin değeri bulunmuyor. İçerikleri yukarıda karşılaştırabilirsin.</p>}</fieldset>
 
         {first && second && criterion && <section aria-live="polite" className="rounded-2xl border border-green-100 bg-green-50/70 p-4 sm:p-5">
           <div className="grid grid-cols-2 gap-3">

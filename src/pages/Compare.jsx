@@ -1,10 +1,11 @@
+import { LabelPanel } from '../components/LabelReview';
 import './Compare.css';
 import ProductEvidenceCompare from '../components/ProductEvidenceCompare';
 import { useEffect, useMemo, useState } from "react";
 import { Link } from "react-router-dom";
 import { useProducts } from "../hooks/useProducts";
 import { getProductCategories, getProductCategoryNames, productBelongsToCategory } from "../data/productCategories";
-import { COMPARE_STORAGE_KEY, getComparisonResult, readComparedIds } from "../utils/comparison";
+import { saveComparedIds, getComparisonResult, readComparedIds } from "../utils/comparison";
 
 const nutrientRows = [
   ["Kalori", "calories", "kcal", "low"], ["Protein", "protein", "g", "high"],
@@ -12,7 +13,6 @@ const nutrientRows = [
   ["Yağ", "fat", "g", "low"], ["Doymuş yağ", "saturatedFat", "g", "low"],
   ["Trans yağ", "transFat", "g", "low"], ["Lif", "fiber", "g", "high"], ["Tuz", "salt", "g", "low"],
 ];
-const additivePattern = /tatlandırıcı|koruyucu|stabilizör|emülgatör|renklendirici|aroma verici|topaklanmayı önleyici|asitlik düzenleyici|antioksidan|lezzet artırıcı/i;
 const sweetenerPattern = /tatlandırıcı|sukraloz|steviol|aspartam|asesülfam|sorbitol|maltitol|eritritol/i;
 const palmPattern = /palm yağı|palmiye yağı/i;
 
@@ -68,7 +68,7 @@ function Compare() {
   const mixedCategories = new Set(selected.map((product) => product.category)).size > 1;
 
   useEffect(() => {
-    try { localStorage.setItem(COMPARE_STORAGE_KEY, JSON.stringify(selectedIds)); } catch { /* Storage unavailable. */ }
+    saveComparedIds(selectedIds);
   }, [selectedIds]);
 
   const addProduct = (id) => {
@@ -99,6 +99,7 @@ function Compare() {
       {selected.length === 0 && <div className="mt-6 rounded-2xl border border-dashed border-zinc-300 bg-white p-8 text-center"><h2 className="font-semibold text-zinc-900">Karşılaştırma henüz başlamadı</h2><p className="mt-1 text-sm text-zinc-500">Ürün ara veya ürün kataloğundan karşılaştırma listene ürün ekle.</p></div>}
 
       {selected.length >= 2 && <div className="mt-6 space-y-6">
+        <LabelPanel products={selected} />
         <section className="overflow-hidden rounded-2xl border border-zinc-200 bg-white shadow-sm" aria-labelledby="nutrition-heading">
           <div className="border-b border-zinc-100 p-5 sm:p-6">
             <h2 id="nutrition-heading" className="text-xl font-bold text-zinc-950">Besin değerleri</h2>
@@ -139,17 +140,17 @@ function Compare() {
                 <p><strong>Eser miktar</strong> · {product.allergenInfo.mayContain === null ? "Kaynakta belirtilmemiş" : cleanList(product.allergenInfo.mayContain)}</p>
               </> : "Bilgi mevcut değil"
             } />
-            {[["Tatlandırıcı", sweetenerPattern], ["Katkı bilgisi", additivePattern], ["Palm yağı", palmPattern]].map(([label, pattern]) =>
+            {[["Tatlandırıcı", sweetenerPattern], ["Palm yağı", palmPattern]].map(([label, pattern]) =>
               <ComparisonRow key={label} label={label} products={selected} value={product => signal(product, pattern)} />
             )}
           </ComparisonTable>
-          <p className="border-t border-zinc-100 px-5 py-3 text-sm leading-6 text-zinc-600">Tatlandırıcı ve katkı satırları yalnızca kaynaklı içerik listesinde terim bulunmasına bakar; listelenmemesi kesin yokluk beyanı değildir. Alerjen veya katkı bilgisi, kişisel hassasiyetler bilinmeden puanlanmaz.</p>
+          <p className="border-t border-zinc-100 px-5 py-3 text-sm leading-6 text-zinc-600">Tatlandırıcı ve palm yağı satırları yalnızca kaynaklı içerik listesinde terim bulunmasına bakar; listelenmemesi kesin yokluk beyanı değildir. Alerjen veya katkı bilgisi, kişisel hassasiyetler bilinmeden puanlanmaz.</p>
         </section>
 
         <ProductEvidenceCompare products={selected}/>
-        <section className="rounded-2xl border border-green-200 bg-white p-5 shadow-sm sm:p-6" aria-labelledby="result-heading"><p className="text-sm font-semibold text-green-700">KARŞILAŞTIRMA SONUCU</p><h2 id="result-heading" className="mt-1 text-xl font-bold text-zinc-950">{result.winner ? `Öne çıkan ürün: ${result.winner.name}` : result.tiedProducts.length ? "Sonuç: Berabere" : "Yeterli karşılaştırılabilir veri yok"}</h2>
+        <section className="rounded-2xl border border-green-200 bg-white p-5 shadow-sm sm:p-6" aria-labelledby="result-heading"><p className="text-sm font-semibold text-green-700">BESİN DEĞERLERİNE GÖRE</p><h2 id="result-heading" className="mt-1 text-xl font-bold text-zinc-950">{result.winner ? `Besin puanında önde · ${result.winner.name}` : result.tiedProducts.length ? "Sonuç: Berabere" : "Yeterli karşılaştırılabilir veri yok"}</h2>
           {result.winner ? <><p className="mt-2 text-sm leading-6 text-zinc-600">Bu sonuç, mevcut katalog bilgilerine göre tanımlı kriterlerde en yüksek puanı alan ürünü gösterir.</p><ul className="mt-4 space-y-2">{result.reasons[result.winner.id].length ? result.reasons[result.winner.id].map((reason) => <li key={reason} className="flex gap-2 text-sm text-zinc-700"><span className="font-bold text-green-700">✓</span>{reason}</li>) : <li className="text-sm text-zinc-500">Kazananı ayıran bir kriter bulunamadı.</li>}</ul></> : result.tiedProducts.length ? <p className="mt-2 text-sm leading-6 text-zinc-600">{result.tiedProducts.map((product) => product.name).join(", ")} aynı toplam puanı aldı. Bu karşılaştırmada tek bir kazanan yok.</p> : <p className="mt-2 text-sm leading-6 text-zinc-600">Aynı ölçüde besin değeri veya karşılaştırılabilir içerik listesi puanlama için yeterli değil; ürünleri inceleyip kendi tercihini yapabilirsin.</p>}
-          <div className="mt-5 rounded-xl bg-zinc-50 p-4"><h3 className="text-sm font-semibold text-zinc-800">Kazananı belirleyen kriterler</h3><p className="mt-1 text-sm leading-6 text-zinc-600">Aynı referans ölçüde protein yüksek; şeker, kalori ve yağ düşük olduğunda 1 puan verilir. Karbonhidrat, alerjen ve katkı bilgileri genel skora katılmaz. Puanlar eşitse berabere gösterilir.</p>{result.applicable.length > 0 && <p className="mt-2 text-xs text-zinc-500">Bu karşılaştırmada kullanılanlar: {result.applicable.join(", ")}.</p>}</div>
+          <div className="mt-5 rounded-xl bg-zinc-50 p-4"><h3 className="text-sm font-semibold text-zinc-800">Besin puanı nasıl hesaplanır?</h3><p className="mt-1 text-sm leading-6 text-zinc-600">Aynı referans ölçüde protein yüksek; şeker, kalori ve yağ düşük olduğunda 1 puan verilir. Karbonhidrat, alerjen ve katkı bilgileri besin puanına katılmaz. Puanlar eşitse berabere gösterilir.</p>{result.applicable.length > 0 && <p className="mt-2 text-xs text-zinc-500">Bu karşılaştırmada kullanılanlar: {result.applicable.join(", ")}.</p>}</div>
           <div className="mt-5 grid gap-2 sm:grid-cols-2 lg:grid-cols-4">{selected.map((product) => <div key={product.id} className={`rounded-xl border p-3 ${result.winner?.id === product.id ? "border-green-200 bg-green-50" : "border-zinc-200 bg-white"}`}><p className="text-sm font-semibold text-zinc-900">{product.name}</p><p className="mt-1 text-xs text-zinc-500">Puan: {result.scores[product.id]}</p><p className="mt-2 text-xs leading-5 text-zinc-600">{result.reasons[product.id].length ? result.reasons[product.id].join(" · ") : "Öne çıkan kriter yok"}</p></div>)}</div>
         </section>
         <p className="text-xs leading-5 text-zinc-400">Bu puanlama şeffaf katalog karşılaştırmasıdır; sağlık önerisi veya kişisel beslenme değerlendirmesi değildir. Ürün etiketleri zamanla değişebilir. {sameServing ? `Besin referansı: ${selected[0].serving}.` : "Besin değerleri aynı referans ölçüde olmadığı için skora katılmadı."}</p>

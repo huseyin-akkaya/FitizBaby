@@ -42,7 +42,7 @@ export default function ProductEvidenceCompare({products}){
         {cautions.map(item=><Finding key={item.id} item={item} result={result}/>)}
         {!cautions.length&&<p className="mt-2 text-sm">Bu kurallarla uyarı oluşmadı; risksizlik anlamına gelmez.</p>}
         {result.benefits.length>0&&<details className="evidence-compare-benefits">
-          <summary className="min-h-11 px-2 py-3">Katkıları gör</summary>
+          <summary className="min-h-11 px-2 py-3">Besinlerin faydalarını gör</summary>
           {result.benefits.map(item=><Finding key={item.id} item={item} result={result}/>)}
         </details>}
         {result.missing.length>0&&<p className="mt-3 text-sm">Eksik bilgi: {result.missing.length} besin alanı.</p>}

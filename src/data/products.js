@@ -1070,6 +1070,88 @@ export const products = [
     },
     "nutritionNote": "Sıfır değerleri üretici tablosundandır; bilinmeyen değer yerine kullanılmamıştır. Güncel ambalajı kontrol edin.",
     "nutritionKind": "drink"
+  },
+  {
+    "id": 25,
+    "name": "Geleneksel Lavaş 25 cm 6’lı",
+    "brand": "UNO",
+    "category": "Ekmek ve Lavaş",
+    "serving": "100 g",
+    "calories": 289,
+    "protein": 7.6,
+    "carbs": 47.7,
+    "sugar": 2.6,
+    "fat": 6.2,
+    "accent": "from-amber-50 to-orange-100",
+    "saturatedFat": 3.2,
+    "fiber": 3.4,
+    "salt": 0.9,
+    "packageSize": 390,
+    "image": "/images/products/lavas-uno.png",
+    "description": "390 g pakette altı adet lavaş. Görsel temsilidir.",
+    "ingredients": [
+      "Buğday unu",
+      "Su",
+      "Palm yağı (antioksidanlar: propil gallat ve askorbil palmitat)",
+      "Stabilizör (gliserol)",
+      "Tuz",
+      "Asitlik düzenleyici (malik asit)",
+      "Kabartıcılar (sodyum bikarbonat ve sodyum asit pirofosfat)",
+      "Kıvam artırıcı (guar gam)",
+      "Emülgatörler (yağ asitlerinin mono ve digliseritleri ve sodyum stearoil laktilat)",
+      "Maya ekstraktı",
+      "Koruyucular (kalsiyum propiyonat ve potasyum sorbat)"
+    ],
+    "allergenInfo": {
+      "contains": [
+        "Gluten (buğday)"
+      ],
+      "mayContain": null,
+      "status": "listed"
+    },
+    "ingredientSource": {
+      "label": "Migros · UNO etiket bilgileri",
+      "url": "https://www.migros.com.tr/uno-geleneksel-lavas-25-cm-6li-390-g-p-4d2d67",
+      "checkedAt": "2026-12-26"
+    },
+    "nutritionSource": {
+      "label": "Migros · UNO etiket bilgileri",
+      "url": "https://www.migros.com.tr/uno-geleneksel-lavas-25-cm-6li-390-g-p-4d2d67",
+      "checkedAt": "2026-12-26"
+    }
+  },
+  {
+    "id": 26,
+    "name": "Ekşi Mayalı Lavaş",
+    "brand": "Epmek Fırını",
+    "category": "Ekmek ve Lavaş",
+    "serving": "100 g",
+    "calories": null,
+    "protein": null,
+    "carbs": null,
+    "sugar": null,
+    "fat": null,
+    "accent": "from-amber-50 to-orange-100",
+    "image": "/images/products/lavas-epmek.png",
+    "description": "Ekşi mayayla hazırlanan ince lavaş. Görsel temsilidir.",
+    "ingredients": [
+      "Un",
+      "Ekşi maya",
+      "Su",
+      "Tuz"
+    ],
+    "allergenInfo": {
+      "contains": [],
+      "mayContain": null,
+      "status": "unknown"
+    },
+    "ingredientSource": {
+      "label": "Epmek Fırını · Ürün bilgisi",
+      "url": "https://epmekfirini.com/products/lavas",
+      "checkedAt": "2026-12-26"
+    },
+    "nutritionSource": null,
+    "nutritionNote": "Üretici besin tablosu ve ayrıntılı alerjen beyanı paylaşmamış. Unun türünü ve güncel ambalajı kontrol et."
   }
 ];
 export const getProductById = id => products.find(product => String(product.id) === String(id));

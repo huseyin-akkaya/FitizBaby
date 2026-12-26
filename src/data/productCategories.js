@@ -1,4 +1,5 @@
 export const categoryDefinitions = [
+  { name: "Ekmek ve Lavaş", icon: "🫓" },
   { name: "Kahvaltılık", icon: "🥣" },
   { name: "Süt Ürünleri", icon: "🥛" },
   { name: "Et & Tavuk", icon: "🍗" },

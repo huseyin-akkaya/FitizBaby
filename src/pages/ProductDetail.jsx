@@ -1,3 +1,6 @@
+import { fewerAlternative } from '../utils/labelReview.js';
+import { saveComparedIds } from '../utils/comparison.js';
+import { LabelPanel } from '../components/LabelReview';
 import {useEffect,useState} from 'react';
 import {getPortionInfo} from '../utils/productPortion.js';
 import IngredientExplorer from '../components/IngredientExplorer';
@@ -31,6 +34,7 @@ function ProductDetail() {
   const product = products.find(item => String(item.id) === String(id));
   const { favoriteIds, toggleFavorite, loading: favoritesLoading, busy: favoritesBusy } = useFavorites();
   const productId=product?.id;
+  const alternative=product && fewerAlternative(product,products);
   const [portionSelection,setPortionSelection]=useState(null);
   useEffect(()=>{if(productId&&location.hash==='#content-analysis')document.getElementById('content-analysis')?.scrollIntoView({block:'start'});},[productId,location.hash]);
 
@@ -77,6 +81,13 @@ function ProductDetail() {
 
           </div>
         </article>
+        <LabelPanel products={[product]} />
+        {alternative && <div className="rounded-2xl border border-green-200 bg-white p-5">
+          <h2 className="text-lg font-bold">Aynı türde daha az katkı eşleşen seçenek</h2>
+          <p className="my-2">{alternative.brand} · {alternative.name}</p>
+          <Link to="/compare" onClick={()=>saveComparedIds([product.id,alternative.id])}
+            className="inline-block rounded-xl bg-green-700 px-4 py-3 text-sm font-semibold text-white">İki etiketi karşılaştır</Link>
+        </div>}
         <ProductHealth key={product.id} product={product} amount={amount} onAmountChange={changeAmount}/>
         <div className="grid gap-6 lg:grid-cols-2">
             <section className="rounded-2xl border border-zinc-200 bg-white p-5 sm:p-6" aria-labelledby="nutrition-title">

@@ -1,3 +1,4 @@
+import { reviewLabel } from '../../src/utils/labelReview.js';
 import { products } from '../../src/data/products.js';
 import { randomUUID } from 'node:crypto';
 import express, { Router } from 'express';
@@ -12,15 +13,16 @@ const fail = (res, status, code, message) => res.status(status).json({ error: { 
 const missing = res => fail(res, 404, 'NOT_FOUND', 'Ürün bulunamadı.');
 const invalid = res => fail(res, 400, 'INVALID_PRODUCT', 'Ürün alanlarını ve besin değerlerini kontrol et. Görsel PNG/JPEG/WebP, en fazla 600 KB ve 16 milyon piksel olmalı.');
 const columns = 'id, data, revision, (image IS NOT NULL) AS has_image';
+const catalog = products.map(product => ({ ...product, labelReview: reviewLabel(product) }));
 function publicProduct(row, userId) {
-  return { ...row.data, id: row.id, revision: row.revision, image: row.has_image ? '/api/v1/products/' + row.id + '/image?account=' + encodeURIComponent(userId) + '&v=' + row.revision : '' };
+  return { ...row.data, labelReview: reviewLabel({ ...row.data, userProvided:true }), id: row.id, revision: row.revision, image: row.has_image ? '/api/v1/products/' + row.id + '/image?account=' + encodeURIComponent(userId) + '&v=' + row.revision : '' };
 }
 export function createProductsRouter(database) {
   const router = Router();
   router.use(requireAccount(database, true));
   // Authenticate before allocating the larger, upload-only JSON body.
   router.use(express.json({ limit: '900kb', strict: true }));
-  router.get('/catalog', (_req, res) => res.json({ userId: res.locals.userId, products }));
+  router.get('/catalog', (_req, res) => res.json({ userId: res.locals.userId, products: catalog }));
   router.get('/', async (_req, res) => {
     const userId = res.locals.userId;
     const result = await database.query('SELECT ' + columns + ' FROM user_products WHERE user_id = $1 AND deleted_at IS NULL ORDER BY created_at, id', [userId]);
