@@ -49,3 +49,11 @@ test('K21 · both editors and API require seven values, including real zeros',()
   }
   assert.ok(!productSchema.safeParse({...valid,transFat:9}).success);
 });
+test('K33 · reject inconsistent personal labels in both the browser and API',()=>{
+  const product={name:'Deneme',brand:'Örnek',category:'Kahvaltılık',serving:'100 g',calories:85,protein:5,carbs:5,sugar:1,fat:5,saturatedFat:2,salt:0,ingredientsText:'Süt'};
+  for(const invalid of [{sugar:6},{saturatedFat:6},{protein:-1},{protein:96},{ingredientsText:'  '}]){
+    const draft={...product,...invalid};
+    assert.ok(validateProduct(draft));
+    assert.equal(productSchema.safeParse(draft).success,false);
+  }
+});

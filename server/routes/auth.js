@@ -22,7 +22,7 @@ function readToken(req) {
 function parseBody(schema, body, res) {
   const result = schema.safeParse(body);
   if (result.success) return result.data;
-  res.status(400).json({ error: { code: 'INVALID_INPUT', message: 'Bilgileri kontrol et. Parola 15–128 karakter, ad 2–100 karakter olmalı; geçerli e-posta gir.' } });
+  res.status(400).json({ error: { code: 'INVALID_INPUT', message: 'Bilgileri kontrol et. Parola 8–128, ad 2–100 karakter olmalı. Geçerli bir e-posta gir.' } });
   return null;
 }
 async function session(client, userId, previousToken) {

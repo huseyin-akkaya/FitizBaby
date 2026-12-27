@@ -5,7 +5,7 @@ Bu sürüm yerel geliştirme içindir. Güvenlik önlemleri ve testler bulunmas�
 ## Uygulanan önlemler
 
 - API varsayılan olarak yalnızca 127.0.0.1'de dinler. Vite 8080, API 3001 portunu kullanır; dışarıya açılmaz.
-- Parolalar 15–128 karakter; Argon2id (64 MiB, 3 geçiş, 1 paralellik). Parola/token localStorage'a, yanıta veya uygulama loguna yazılmaz.
+- Parolalar 8–128 karakter; Argon2id (64 MiB, 3 geçiş, 1 paralellik). Parola/token localStorage'a, yanıta veya uygulama loguna yazılmaz.
 - 32 bayt rastgele oturum belirteci HttpOnly/SameSite=Lax çerezde; PostgreSQL'de SHA-256 özeti tutulur. Üretimde Secure, __Host- ve HTTPS zorunludur. Girişte yeni oturum üretilir; çıkışta sunucu kaydı iptal edilir.
 - 30 dakika hareketsizlik, 7 gün mutlak ömür, kişi başına en fazla 5 oturum. Hesap ekranı sunucunun doğruladığı oturuma bağlıdır.
 - Değişiklik isteklerinde açık Origin listesi, cross-site istek reddi ve JSON zorunluluğu uygulanır. Genel API sınırı 15 dakikada 300, hesap denemesi sınırı 15 dakikada 10/IP; aynı anda en fazla 4 parola hash/doğrulama işlemi çalışır.

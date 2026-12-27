@@ -1,3 +1,4 @@
+import {minimumPasswordLength} from '../data/passwordPolicy.js';
 import {useCallback,useEffect,useRef,useState} from 'react';
 import {useAuth} from '../hooks/useAuth';
 import {accountSecurityRequest} from '../services/accountSecurityApi';
@@ -33,11 +34,11 @@ export default function AccountSecurity(){
  }
  return <section className="mt-6 rounded-xl border border-zinc-200 bg-zinc-50 p-4" aria-labelledby="account-security-heading">
   <h2 id="account-security-heading" className="text-lg font-bold">Parola ve oturum güvenliği</h2>
-  <h3 className="mt-4 font-semibold">Parolamı değiştir</h3><p className="mt-2 text-sm leading-6">Güncel parolanla onayla. Yeni parola en az 15, en fazla 128 karakter olmalı. Değişiklikten sonra bu hesapta açık olan tüm oturumlar kapanır; yeniden giriş yapman gerekir. Bekleyen doğrulama, parola sıfırlama ve indirme izinleri geçersiz olur. Kaydedilmiş ürünlerin ve beslenme kayıtların korunur.</p>
+  <h3 className="mt-4 font-semibold">Parolamı değiştir</h3><p className="mt-2 text-sm leading-6">Güncel parolanla onayla. Yeni parola en az {minimumPasswordLength}, en fazla 128 karakter olmalı. Değişiklikten sonra bu hesapta açık olan tüm oturumlar kapanır; yeniden giriş yapman gerekir. Bekleyen doğrulama, parola sıfırlama ve indirme izinleri geçersiz olur. Kaydedilmiş ürünlerin ve beslenme kayıtların korunur.</p>
   <form onSubmit={change} className="mt-4"><fieldset disabled={busy} className="space-y-3">
    <label className="block text-sm font-medium">Güncel parolan<input type="password" autoComplete="current-password" required maxLength={128} value={password} onChange={event=>setPassword(event.target.value)} className="mt-2 w-full rounded-xl border border-zinc-200 bg-white p-3"/></label>
-   <label className="block text-sm font-medium">Yeni parolan<input type="password" autoComplete="new-password" required minLength={15} maxLength={128} value={newPassword} onChange={event=>setNewPassword(event.target.value)} className="mt-2 w-full rounded-xl border border-zinc-200 bg-white p-3"/></label>
-   <label className="block text-sm font-medium">Yeni parolanı tekrar gir<input type="password" autoComplete="new-password" required minLength={15} maxLength={128} value={repeat} onChange={event=>setRepeat(event.target.value)} className="mt-2 w-full rounded-xl border border-zinc-200 bg-white p-3"/></label>
+   <label className="block text-sm font-medium">Yeni parolan<input type="password" autoComplete="new-password" required minLength={minimumPasswordLength} maxLength={128} value={newPassword} onChange={event=>setNewPassword(event.target.value)} className="mt-2 w-full rounded-xl border border-zinc-200 bg-white p-3"/></label>
+   <label className="block text-sm font-medium">Yeni parolanı tekrar gir<input type="password" autoComplete="new-password" required minLength={minimumPasswordLength} maxLength={128} value={repeat} onChange={event=>setRepeat(event.target.value)} className="mt-2 w-full rounded-xl border border-zinc-200 bg-white p-3"/></label>
    <button type="submit" className="rounded-xl bg-green-700 px-4 py-3 font-semibold text-white disabled:opacity-50">{busy?'İşleniyor…':'Parolamı değiştir ve tüm oturumları kapat'}</button>
   </fieldset></form>
   <div className="mt-6 border-t border-zinc-200 pt-4"><h3 className="font-semibold">Açık oturumlarım</h3><p className="mt-2 text-sm leading-6">Son 30 dakikada etkin ve süresi dolmamış oturumlar gösterilir. Cihaz ve IP bilgisi tutulmuyor; tarihleri kullanarak ayırt edebilirsin. Tarihler bulunduğun saat dilimindedir. Kapatılan oturumun sonraki isteği reddedilir; başka cihazın ekranı yenilendiğinde giriş istenir.</p>

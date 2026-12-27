@@ -126,7 +126,7 @@ Varsayılan yerel mod dışarıya e-posta göndermez. İsteğe bağlı Resend Fr
 2. Proje terminalinde `npm run mail:local` çalıştırın. Komut son 10 yerel deneme iletisini gösterir.
 3. İlgili bağlantıyı kendi tarayıcınızda açın ve ekrandan onaylayın. Bağlantıları/deneme dosyalarını paylaşmayın.
 
-Doğrulama bağlantısı 24 saat, sıfırlama bağlantısı 30 dakika geçerlidir; tek kullanımlıktır. Yeni bağlantı hazırlanırsa aynı amaçtaki önceki bağlantı iptal edilir. Alıcı başına en az 60 saniye ara ve amaç başına saatte 5 bağlantı sınırı vardır. Parola sıfırlama, hesabın tüm oturumlarını ve bekleyen bağlantılarını iptal eder; ürün/beslenme verilerini silmez. Yeni parola 15–128 karakter olmalıdır.
+Doğrulama bağlantısı 24 saat, sıfırlama bağlantısı 30 dakika geçerlidir; tek kullanımlıktır. Yeni bağlantı hazırlanırsa aynı amaçtaki önceki bağlantı iptal edilir. Alıcı başına en az 60 saniye ara ve amaç başına saatte 5 bağlantı sınırı vardır. Parola sıfırlama, hesabın tüm oturumlarını ve bekleyen bağlantılarını iptal eder; ürün/beslenme verilerini silmez. Yeni parola 8–128 karakter olmalıdır.
 
 Bağlantının gizli kısmı URL fragment'ında taşınır, sayfa açılınca adres çubuğundan kaldırılır. Yalnızca açmak işlemi tamamlamaz; kullanıcı onayı gerekir. Veritabanında bağlantı belirtecinin yalnızca SHA-256 özeti saklanır. Yerel ileti dosyası bağlantıyı içerdiği için gizlidir. Ekran yenilenirse bağlantının yeniden açılması gerekebilir.
 
@@ -163,7 +163,7 @@ PostgreSQL kurulu ve çalışır durumda olmalıdır. Mevcut veritabanlarını d
 
 Yönetici parolası dosyaya kaydedilmez. Üretilen sınırlı bağlantı bilgileri `.env`, şema sahibi bilgileri `.env.migration` dosyasındadır. İkisi de Git dışında tutulur. Windows'ta bu dosyalar oluşturulurken erişimleri mevcut kullanıcı, SYSTEM ve yöneticilerle sınırlandırılır. Gerçek bağlantı bilgilerini paylaşmayın.
 
-Sonraki şema güncellemeleri için `npm run db:migrate` kullanılır. Önceki şema dosyaları değiştirilmez; yeni sürüm dosyası eklenir. Kayıt/giriş için parola en az 15, en fazla 128 karakter olmalıdır. Oturum 30 dakika hareketsizlikte veya en fazla 7 gün sonunda kapanır.
+Sonraki şema güncellemeleri için `npm run db:migrate` kullanılır. Önceki şema dosyaları değiştirilmez; yeni sürüm dosyası eklenir. Kayıt/giriş için parola en az 8, en fazla 128 karakter olmalıdır. Oturum 30 dakika hareketsizlikte veya en fazla 7 gün sonunda kapanır.
 
 API yalnızca yerel bilgisayarı dinler. Bu aşama yayımlanmış üretim sistemi değildir; [güvenlik sınırları](SECURITY.md) ve [backend ilerleme planı](BACKEND_ROADMAP.md) ayrıca açıklanmıştır.
 
@@ -197,7 +197,7 @@ Bu nedenle projeyi, tüm kodlarını kendi başıma yazdığım bir çalışma o
 
 ## Parola değişikliği ve açık oturumlar
 
-Hesabım → **Parola ve oturum güvenliği** bölümünden güncel parola doğrulanarak yeni parola belirlenebilir. Yeni parola 15–128 karakter, en fazla 512 UTF-8 bayt olmalı ve mevcut paroladan farklı olmalıdır. Argon2id ile saklanır. Değişiklik bu hesabın tüm oturumlarını kapatır; yeniden giriş gerekir. Bekleyen doğrulama/parola sıfırlama bağlantıları, indirme izinleri ve bekleyen e-posta kuyrukları geçersiz olur. Doğrulama durumu kendiliğinden yükseltilmez. Kaydedilmiş ürünler, favoriler ve beslenme kayıtları korunur.
+Hesabım → **Parola ve oturum güvenliği** bölümünden güncel parola doğrulanarak yeni parola belirlenebilir. Yeni parola 8–128 karakter, en fazla 512 UTF-8 bayt olmalı ve mevcut paroladan farklı olmalıdır. Argon2id ile saklanır. Değişiklik bu hesabın tüm oturumlarını kapatır; yeniden giriş gerekir. Bekleyen doğrulama/parola sıfırlama bağlantıları, indirme izinleri ve bekleyen e-posta kuyrukları geçersiz olur. Doğrulama durumu kendiliğinden yükseltilmez. Kaydedilmiş ürünler, favoriler ve beslenme kayıtları korunur.
 
 Açık oturum listesi yalnızca bu hesaba ait, süresi dolmamış ve son 30 dakikada etkin oturumları gösterir. Bu oturum işaretlenir; açılış, son etkinlik ve en geç sona erme tarihleri tarayıcının saat dilimindedir. Cihaz/IP bilgisi tutulmadığından bunlar gösterilmez. Liste kendiliğinden sürekli yenilenmez; yenile düğmesi kullanılabilir. Güncel parolayla seçilen başka oturum veya diğer tüm oturumlar kapatılabilir; mevcut oturum açık kalır. Mevcut oturum için menüdeki çıkış düğmesi kullanılır.
 

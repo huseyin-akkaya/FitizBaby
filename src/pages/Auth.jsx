@@ -1,3 +1,4 @@
+import {minimumPasswordLength} from '../data/passwordPolicy.js';
 import BrandMark from '../components/BrandMark';
 import { recoveryRequest } from "../services/recoveryApi";
 import { useEffect, useState } from "react";
@@ -82,6 +83,10 @@ function AuthPage({ mode = "login" }) {
   const handleSubmit = async (event) => {
     event.preventDefault();
     if (isSubmitting) return;
+    if (isRegister && Array.from(password).length < minimumPasswordLength) {
+      setFeedback({ type: "error", text: `En az ${minimumPasswordLength} karakterlik bir parola gir.` });
+      return;
+    }
     if (isRegister && password !== confirmPassword) {
       setFeedback({ type: "error", text: "Şifreler eşleşmiyor. Lütfen tekrar kontrol et." });
       return;
@@ -159,9 +164,9 @@ function AuthPage({ mode = "login" }) {
               <div className="w-11 pb-1"><ExtraKeys email id="auth-email" value={email} update={changeEmail} /></div>
             </div>
 
-            <PasswordField id="auth-password" label="Şifre" value={password} onChange={(event) => { setPassword(event.target.value); clearFeedback(); }} autoComplete={isRegister ? "new-password" : "current-password"} visible={passwordVisible} onToggle={() => setPasswordVisible((visible) => !visible)} minLength={isRegister ? 15 : 1} />
+            <PasswordField id="auth-password" label="Şifre" value={password} onChange={(event) => { setPassword(event.target.value); clearFeedback(); }} autoComplete={isRegister ? "new-password" : "current-password"} visible={passwordVisible} onToggle={() => setPasswordVisible((visible) => !visible)} minLength={isRegister ? minimumPasswordLength : 1} />
 
-            {isRegister && <PasswordField id="auth-confirm-password" label="Şifreyi tekrar gir" value={confirmPassword} onChange={(event) => { setConfirmPassword(event.target.value); clearFeedback(); }} autoComplete="new-password" visible={passwordVisible} onToggle={() => setPasswordVisible((visible) => !visible)} minLength={15} />}
+            {isRegister && <PasswordField id="auth-confirm-password" label="Şifreyi tekrar gir" value={confirmPassword} onChange={(event) => { setConfirmPassword(event.target.value); clearFeedback(); }} autoComplete="new-password" visible={passwordVisible} onToggle={() => setPasswordVisible((visible) => !visible)} minLength={minimumPasswordLength} />}
 
             {isRegister && needsCode && <div className="rounded-xl bg-green-50 p-3 text-sm text-green-950">
               {sentTo ? <>
@@ -177,14 +182,15 @@ function AuthPage({ mode = "login" }) {
 
             {feedback && <p role={feedback.type === "error" ? "alert" : "status"} aria-live="polite" className={`rounded-xl px-3.5 py-3 text-sm leading-5 ${feedback.type === "error" ? "bg-rose-50 text-rose-800" : feedback.type === "success" ? "bg-green-50 text-green-900" : "bg-amber-50 text-amber-900"}`}>{feedback.text}</p>}
 
-            <button type="submit" disabled={isSubmitting || (isRegister && needsCode === null)} className="w-full rounded-xl bg-green-700 px-4 py-3 text-sm font-bold text-white shadow-sm transition hover:bg-green-800 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-green-200 disabled:cursor-wait disabled:opacity-70">
+            {/* Keep the Turkish key row in place until the submit click has fired. */}
+            <button type="submit" onMouseDown={event => event.preventDefault()} disabled={isSubmitting || (isRegister && needsCode === null)} className="w-full rounded-xl bg-green-700 px-4 py-3 text-sm font-bold text-white shadow-sm transition hover:bg-green-800 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-green-200 disabled:cursor-wait disabled:opacity-70">
               {isSubmitting ? "İşleniyor…" : isRegister && needsCode && !sentTo ? "Doğrulama kodu gönder" : isRegister ? "Hesabımı oluştur" : "Giriş yap"}
             </button>
           </form>
 
           {!isRegister&&<Link to="/forgot-password" className="mt-4 inline-block text-sm font-semibold text-green-800 underline">Parolamı unuttum</Link>}
           <p className="mt-5 rounded-xl border border-zinc-100 bg-zinc-50 px-3.5 py-3 text-xs leading-5 text-zinc-500">
-            Parolan en az 15 karakter olmalı. Hesabınla favorilerine, kendi ürünlerine ve kaydettiğin beslenme kayıtlarına geri dönebilirsin.
+            Parolan en az {minimumPasswordLength} karakter olmalı. Daha uzun, başka yerde kullanmadığın bir parola seç. Hesabınla favorilerine, kendi ürünlerine ve kaydettiğin beslenme kayıtlarına geri dönebilirsin.
           </p>
 
           <p className="mt-6 text-center text-sm text-zinc-600">

@@ -20,7 +20,7 @@ export function createAccountSecurityRouter(database,limits){
   return res.json({sessions:result.rows.map(row=>({id:row.id,current:row.current,createdAt:row.created_at,lastSeenAt:row.last_seen_at,expiresAt:row.expires_at}))});
  });
  router.post('/password',limits.securityWrite,async(req,res)=>{
-  if(!change.safeParse(req.body).success)return fail(res,400,'INVALID_INPUT','Güncel parolanı ve mevcut parolandan farklı, 15–128 karakterlik yeni parolanı gir.');
+  if(!change.safeParse(req.body).success)return fail(res,400,'INVALID_INPUT','Güncel parolanı ve mevcut parolandan farklı, 8–128 karakterlik yeni parolanı gir.');
   await reauthenticate(database,req,res,async(client,account,newHash)=>{
    await client.query('UPDATE users SET password_hash=$2,updated_at=NOW() WHERE id=$1',[account.userId,newHash]);
    await client.query('DELETE FROM user_sessions WHERE user_id=$1',[account.userId]);

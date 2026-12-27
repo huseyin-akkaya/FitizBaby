@@ -67,7 +67,7 @@ export function createRecoveryRouter(database,limits,deliver=writeLocalMail) {
  });
  async function consume(req,res,purpose) {
   const parsed=(purpose==='verify'?verifySchema:resetSchema).safeParse(req.body);
-  if(!parsed.success)return fail(res,400,'INVALID_INPUT',purpose==='reset'?'Geçerli bağlantı ve 15–128 karakterlik parola gerekli.': 'Geçerli bir doğrulama bağlantısı gerekli.');
+  if(!parsed.success)return fail(res,400,'INVALID_INPUT',purpose==='reset'?'Geçerli bağlantı ve 8–128 karakterlik parola gerekli.': 'Geçerli bir doğrulama bağlantısı gerekli.');
   if(!database)return unavailable(res);
   const hash=digest(parsed.data.token);
   const requireReal=env.MAIL_MODE==='resend'||env.NODE_ENV==='production';
