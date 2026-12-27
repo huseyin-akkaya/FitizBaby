@@ -1,3 +1,4 @@
+import QuickComparison from '../components/QuickComparison';
 import { LabelPanel } from '../components/LabelReview';
 import './Compare.css';
 import ProductEvidenceCompare from '../components/ProductEvidenceCompare';
@@ -50,9 +51,20 @@ function ComparisonRow({ label, products, hint, value, highlight, showServing })
   </tr>;
 }
 
+function Breakdown({title, children}) {
+  return <details className="group rounded-2xl border border-zinc-200 bg-white">
+    <summary className="flex cursor-pointer list-none items-center justify-between gap-3 px-4 py-4 font-semibold text-zinc-800">
+      {title}
+      <svg aria-hidden="true" className="shrink-0 group-open:rotate-180" width="18" height="18" viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth="2"><path d="m5 8 5 5 5-5"/></svg>
+    </summary>
+    {children}
+  </details>;
+}
+
 function Compare() {
   const products = useProducts();
   const [selectedIds, setSelectedIds] = useState(readComparedIds);
+  const [editing, setEditing] = useState(false);
   const [query, setQuery] = useState("");
   const [category, setCategory] = useState("Tümü");
   const selected = useMemo(() => selectedIds.map((id) => products.find((product) => String(product.id) === String(id))).filter(Boolean), [products, selectedIds]);
@@ -72,7 +84,15 @@ function Compare() {
     saveComparedIds(selectedIds);
   }, [selectedIds]);
 
+  const hasResult = selected.length >= 2;
+  useEffect(() => {
+    if (hasResult && !editing) window.scrollTo({top:0, behavior:'instant'});
+  }, [selectedIds, editing, hasResult]);
+
   const addProduct = (id) => {
+    setEditing(false);
+    setQuery("");
+    setCategory("Tümü");
     setSelectedIds((current) => current.length >= 4 || current.some((item) => String(item) === String(id)) ? current : [...current, id]);
   };
   const removeProduct = (id) => setSelectedIds((current) => current.filter((item) => String(item) !== String(id)));
@@ -84,24 +104,25 @@ function Compare() {
   };
 
   return <main className="comparison-page min-h-screen bg-zinc-50/70">
-    <div className="mx-auto max-w-7xl px-4 py-8 sm:px-6 lg:py-10">
-      <header className="mb-8"><p className="mb-2 text-sm font-semibold text-green-700">BİRLİKTE DEĞERLENDİR</p><h1 className="text-3xl font-bold tracking-tight text-zinc-950 sm:text-4xl">Ürün <em>karşılaştırma</em></h1><p className="mt-2 max-w-2xl text-sm leading-6 text-zinc-500">2–4 ürünü besin değerleri ve kaynaklı içerik bilgileriyle yan yana incele. Değerler ürün kaydındaki referans ölçüye göredir.</p></header>
-
-      <section className="rounded-2xl border border-zinc-200 bg-white p-5 shadow-sm sm:p-6" aria-labelledby="choose-title">
-        <div className="flex flex-wrap items-start justify-between gap-3"><div><h2 id="choose-title" className="text-lg font-bold text-zinc-900">Ürünlerini seç</h2><p className="mt-1 text-sm text-zinc-500">En az 2, en fazla 4 ürün. {selected.length}/4 seçili</p></div><Link to="/products" className="text-sm font-semibold text-green-700 hover:text-green-800">Ürün kataloğuna git →</Link></div>
-        <div className="mt-4 flex flex-wrap gap-2">{selected.map((product) => <span key={product.id} className="inline-flex min-w-0 max-w-full items-center gap-2 rounded-full border border-green-200 bg-green-50 py-1.5 pl-2 pr-1.5 text-sm text-green-900"><img loading="lazy" src={product.thumbnail ?? product.image} alt="" className="h-7 w-7 rounded-full bg-white object-contain" />{product.name}<button type="button" onClick={() => removeProduct(product.id)} aria-label={`${product.name} karşılaştırmadan çıkar`} className="flex h-6 w-6 items-center justify-center rounded-full text-green-800 hover:bg-green-100">×</button></span>)}{selected.length === 0 && <p className="rounded-xl bg-zinc-50 px-4 py-3 text-sm text-zinc-500">Karşılaştırmaya başlamak için aşağıdan ürün ekle.</p>}</div>
+    <div className="mx-auto max-w-4xl px-4 pb-16 pt-4 sm:px-6 sm:pt-6">
+      <header className="mb-3 flex flex-wrap items-center justify-between gap-2">
+        <h1 className="text-xl font-bold text-zinc-950">Karşılaştır</h1>
+        {hasResult && <button type="button" className="py-2 text-sm font-semibold text-green-800" aria-expanded={editing} onClick={() => setEditing(!editing)}>{editing ? 'Kapat' : 'Seçimi düzenle'}</button>}
+      </header>
+      {hasResult && !editing && <QuickComparison products={selected} />}
+      {(!hasResult || editing) && <section className="rounded-2xl border border-zinc-200 bg-white p-4" aria-labelledby="choose-title">
+        <div className="flex flex-wrap items-center justify-between gap-2"><h2 id="choose-title" className="font-semibold">2–4 ürün seç · {selected.length}/4</h2><Link to="/products" className="text-sm font-semibold text-green-700">Kataloğa git →</Link></div>
+        <div className="mt-4 flex flex-wrap gap-2">{selected.map((product) => <span key={product.id} className="inline-flex min-w-0 max-w-full items-center gap-2 rounded-full border border-green-200 bg-green-50 py-1.5 pl-2 pr-1.5 text-sm text-green-900"><img loading="lazy" src={product.thumbnail ?? product.image} alt="" className="h-7 w-7 rounded-full bg-white object-contain" />{product.brand} · {product.name}<button type="button" onClick={() => removeProduct(product.id)} aria-label={`${product.name} karşılaştırmadan çıkar`} className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-green-800 hover:bg-green-100">×</button></span>)}{selected.length === 0 && <p className="rounded-xl bg-zinc-50 px-4 py-3 text-sm text-zinc-500">Karşılaştırmaya başlamak için aşağıdan ürün ekle.</p>}</div>
         {selected.length < 4 && <div className="mt-5 grid grid-cols-1 gap-3 sm:grid-cols-[minmax(0,1fr)_220px]"><label><span className="sr-only">Ürün ara</span><input value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Ürün veya marka ara..." className="w-full rounded-xl border border-zinc-200 px-4 py-3 text-sm outline-none focus:border-green-500 focus:ring-2 focus:ring-green-100" /></label><label><span className="sr-only">Kategori seç</span><select value={category} onChange={(event) => setCategory(event.target.value)} className="w-full rounded-xl border border-zinc-200 bg-white px-4 py-3 text-sm text-zinc-700 outline-none focus:border-green-500">{categories.map((item) => <option key={item}>{item}</option>)}</select></label></div>}
-        {selected.length < 4 && <div className="mt-3 grid max-h-64 gap-2 overflow-y-auto sm:grid-cols-2 lg:grid-cols-3">{filteredProducts.length ? filteredProducts.map((product) => <button key={product.id} type="button" onClick={() => addProduct(product.id)} className="flex min-w-0 items-center gap-3 rounded-xl border border-zinc-200 p-3 text-left transition hover:border-green-300 hover:bg-green-50/50"><img src={product.thumbnail ?? product.image} alt="" className="h-12 w-12 shrink-0 rounded-lg bg-zinc-50 object-contain p-1" /><span className="min-w-0 flex-1"><span className="block text-sm font-semibold text-zinc-900">{product.name}</span><span className="block text-xs text-zinc-500">{product.brand} · {product.category}</span></span><span className="text-lg font-medium text-green-700">+</span></button>) : <p className="py-4 text-sm text-zinc-500">Bu filtreyle eklenebilecek ürün yok.</p>}</div>}
+        {selected.length < 4 && <div className="mt-3 grid max-h-64 gap-2 overflow-y-auto sm:grid-cols-2 lg:grid-cols-3">{filteredProducts.length ? filteredProducts.map((product) => <button key={product.id} type="button" onClick={() => addProduct(product.id)} className="flex min-w-0 items-center gap-3 rounded-xl border border-zinc-200 p-3 text-left transition hover:border-green-300 hover:bg-green-50/50"><img loading="lazy" src={product.thumbnail ?? product.image} alt="" className="h-12 w-12 shrink-0 rounded-lg bg-zinc-50 object-contain p-1" /><span className="min-w-0 flex-1"><span className="block text-sm font-semibold text-zinc-900">{product.name}</span><span className="block text-xs text-zinc-500">{product.brand} · {product.category}</span></span><span className="text-lg font-medium text-green-700">+</span></button>) : <p className="py-4 text-sm text-zinc-500">Bu filtreyle eklenebilecek ürün yok.</p>}</div>}
         {selected.length === 4 && <p className="mt-4 text-sm text-zinc-500">Dört ürün seçildi. Başka bir ürün eklemek için önce birini kaldır.</p>}
-      </section>
+      </section>}
 
-      {selected.some(product => product.userProvided) && <p className="mt-5 rounded-xl border border-amber-200 bg-amber-50 p-4 text-sm text-amber-900">Karşılaştırmada kullanıcı tarafından eklenen ürün var. Bu ürünün etiket verileri bağımsız doğrulanmadı; sonuç girilen bilgilere dayanır.</p>}
-      {mixedCategories && <div className="mt-5 rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm leading-6 text-amber-900">Farklı ürün türleri seçtin. İçerikler gösterilir ancak genel bir sıralama yapılmaz.</div>}
-      {selected.length === 1 && <div className="mt-6 rounded-2xl border border-dashed border-zinc-300 bg-white p-8 text-center"><h2 className="font-semibold text-zinc-900">Karşılaştırmak için bir ürün daha ekle</h2><p className="mt-1 text-sm text-zinc-500">Arama alanından ikinci ürünü seçtiğinde tablolar ve sonuç burada görünür.</p></div>}
-      {selected.length === 0 && <div className="mt-6 rounded-2xl border border-dashed border-zinc-300 bg-white p-8 text-center"><h2 className="font-semibold text-zinc-900">Karşılaştırma henüz başlamadı</h2><p className="mt-1 text-sm text-zinc-500">Ürün ara veya ürün kataloğundan karşılaştırma listene ürün ekle.</p></div>}
-
-      {selected.length >= 2 && <div className="mt-6 space-y-6">
-        <LabelPanel products={selected} />
+      {hasResult && !editing && <div key={JSON.stringify(selectedIds)} className="mt-4 space-y-2">
+        <Breakdown title="Katkılar ve koruyucular">
+          <LabelPanel products={selected} />
+        </Breakdown>
+        <Breakdown title="Besin değerleri">
         <section className="overflow-hidden rounded-2xl border border-zinc-200 bg-white shadow-sm" aria-labelledby="nutrition-heading">
           <div className="border-b border-zinc-100 p-5 sm:p-6">
             <h2 id="nutrition-heading" className="text-xl font-bold text-zinc-950">Besin değerleri</h2>
@@ -132,7 +153,13 @@ function Compare() {
           })}
           <p className="border-t border-zinc-100 px-5 py-3 text-sm leading-6 text-zinc-600">Yeşil vurgular yalnızca aynı referans ölçüde karşılaştırılabilen kriterlerde öne çıkan değeri gösterir. Karbonhidrat nötr bırakılır.</p>
         </section>
-
+        {result.applicable.length > 0 && !selected.some(p => p.userProvided) && <div className="p-4">
+          <h3 className="font-bold">Besin puanı</h3>
+          <p className="my-2 text-sm text-zinc-600">En yüksek protein ve en düşük şeker, kalori ve yağ birer puan getirir. Eşitlikte puan paylaşılır. Bu puan etiket sonucunu değiştirmez.</p>
+          {selected.map(p => <p key={p.id} className="py-1 text-sm">{p.brand} · {p.name} — <strong>{result.scores[p.id].toLocaleString('tr-TR',{maximumFractionDigits:2})} puan</strong></p>)}
+        </div>}
+        </Breakdown>
+        <Breakdown title="İçindekiler ve alerjenler">
         <section className="overflow-hidden rounded-2xl border border-zinc-200 bg-white shadow-sm" aria-labelledby="ingredients-heading"><div className="border-b border-zinc-100 p-5 sm:p-6"><h2 id="ingredients-heading" className="text-xl font-bold text-zinc-950">İçerik karşılaştırması</h2><p className="mt-1 text-sm text-zinc-500">Kaynakta bulunan ürün etiketi bilgileri; eksik bilgiler için çıkarım yapılmaz.</p></div>
           <ComparisonTable heading="ingredients-heading" products={selected}>
             <ComparisonRow label="İçerik listesi" products={selected} value={product =>
@@ -157,13 +184,10 @@ function Compare() {
           <p className="border-t border-zinc-100 px-5 py-3 text-sm leading-6 text-zinc-600">Tatlandırıcı ve palm yağı satırları yalnızca kaynaklı içerik listesinde terim bulunmasına bakar; listelenmemesi kesin yokluk beyanı değildir. Alerjen veya katkı bilgisi, kişisel hassasiyetler bilinmeden puanlanmaz.</p>
         </section>
 
-        <ProductEvidenceCompare products={selected}/>
-        <section className="rounded-2xl border border-green-200 bg-white p-5 shadow-sm sm:p-6" aria-labelledby="result-heading"><p className="text-sm font-semibold text-green-700">BESİN DEĞERLERİNE GÖRE</p><h2 id="result-heading" className="mt-1 text-xl font-bold text-zinc-950">{result.winner ? `Besin puanında önde · ${result.winner.name}` : result.tiedProducts.length ? "Sonuç: Berabere" : "Yeterli karşılaştırılabilir veri yok"}</h2>
-          {result.winner ? <><p className="mt-2 text-sm leading-6 text-zinc-600">Bu sonuç, mevcut katalog bilgilerine göre tanımlı kriterlerde en yüksek puanı alan ürünü gösterir.</p><ul className="mt-4 space-y-2">{result.reasons[result.winner.id].length ? result.reasons[result.winner.id].map((reason) => <li key={reason} className="flex gap-2 text-sm text-zinc-700"><span className="font-bold text-green-700">✓</span>{reason}</li>) : <li className="text-sm text-zinc-500">Kazananı ayıran bir kriter bulunamadı.</li>}</ul></> : result.tiedProducts.length ? <p className="mt-2 text-sm leading-6 text-zinc-600">{result.tiedProducts.map((product) => product.name).join(", ")} aynı toplam puanı aldı. Bu karşılaştırmada tek bir kazanan yok.</p> : <p className="mt-2 text-sm leading-6 text-zinc-600">Aynı ölçüde besin değeri veya karşılaştırılabilir içerik listesi puanlama için yeterli değil; ürünleri inceleyip kendi tercihini yapabilirsin.</p>}
-          <div className="mt-5 rounded-xl bg-zinc-50 p-4"><h3 className="text-sm font-semibold text-zinc-800">Besin puanı nasıl hesaplanır?</h3><p className="mt-1 text-sm leading-6 text-zinc-600">Aynı referans ölçüde protein yüksek; şeker, kalori ve yağ düşük olduğunda 1 puan verilir. Karbonhidrat, alerjen ve katkı bilgileri besin puanına katılmaz. Puanlar eşitse berabere gösterilir.</p>{result.applicable.length > 0 && <p className="mt-2 text-xs text-zinc-500">Bu karşılaştırmada kullanılanlar: {result.applicable.join(", ")}.</p>}</div>
-          <div className="mt-5 grid gap-2 sm:grid-cols-2 lg:grid-cols-4">{selected.map((product) => <div key={product.id} className={`rounded-xl border p-3 ${result.winner?.id === product.id ? "border-green-200 bg-green-50" : "border-zinc-200 bg-white"}`}><p className="text-sm font-semibold text-zinc-900">{product.name}</p><p className="mt-1 text-xs text-zinc-500">Puan: {result.scores[product.id]}</p><p className="mt-2 text-xs leading-5 text-zinc-600">{result.reasons[product.id].length ? result.reasons[product.id].join(" · ") : "Öne çıkan kriter yok"}</p></div>)}</div>
-        </section>
-        <p className="text-xs leading-5 text-zinc-400">Bu puanlama şeffaf katalog karşılaştırmasıdır; sağlık önerisi veya kişisel beslenme değerlendirmesi değildir. Ürün etiketleri zamanla değişebilir. {sameServing ? `Besin referansı: ${selected[0].serving}.` : "Besin değerleri aynı referans ölçüde olmadığı için skora katılmadı."}</p>
+        </Breakdown>
+        <Breakdown title="Dikkat noktaları ve kaynaklar">
+          <ProductEvidenceCompare products={selected}/>
+        </Breakdown>
       </div>}
     </div>
   </main>;
