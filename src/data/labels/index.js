@@ -68,9 +68,9 @@ function fromLabel({source,url,contains,traces,...row}) {
     ingredientSource:reference, nutritionSource:[row.calories,row.protein,row.carbs,row.fat].some(v=>v!=null) ? reference : null,
     nutritionKind:row.serving==='100 ml' && ['Süt Ürünleri','İçecekler'].includes(row.category) ? 'drink' : 'food',
     allergenInfo:{contains:contains ?? [], mayContain:traces ?? null, status:contains || traces ? 'declared' : 'unknown'},
-    image:'/images/products/labels/'+row.id+'.webp', imageAlt:row.brand+' · '+row.name+' (temsili)',
+    image:'/images/products/photos/'+row.id+'.webp', imageAlt:row.brand+' · '+row.name,
     accent:'from-emerald-50 to-lime-100',
-    description:'Görsel temsilidir. İçeriği ve alerjenleri güncel ambalajla kontrol et.',
+    description:'Ambalaj değişebilir. İçeriği ve alerjenleri güncel ambalajla kontrol et.',
     nutritionNote:row.calories == null ? 'Besin tablosu doğrulanamadı. Ambalajı kontrol et.' : null,
   };
 }
@@ -96,7 +96,9 @@ export function extendCatalog(base) {
   const catalog = [
     ...base.map(product=>({...product, family:originalFamilies[product.id-1]})),
     ...[...drinks,...meals,...snacks,...staples,...extra,...supplement].map(fromLabel),
-  ].filter(p=>!retired.has(p.id)).map(applyNutrition);
+  ].filter(p=>!retired.has(p.id)).map(applyNutrition).map(product => ({
+    ...product, thumbnail:'/images/products/thumbs/'+product.id+'.webp',
+  }));
   // A newly incomplete row must fail validation, never vanish silently.
   const invalid=catalog.filter(p=>!hasFullNutrition(p));
   if (invalid.length) throw new Error('Eksik veya tutarsız besin değerleri · '+invalid.map(p=>p.id).join(', '));

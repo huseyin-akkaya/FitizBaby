@@ -65,7 +65,7 @@ function ProductDetail() {
         </button>
         <ProductStorageStatus /><FavoritesStatus /><ManageProduct product={product} />
         <article className="product-detail-hero grid overflow-hidden rounded-3xl border border-zinc-200 bg-white shadow-sm lg:grid-cols-2 lg:items-start">
-          <div className={`flex min-h-64 items-center justify-center bg-gradient-to-br p-6 sm:min-h-[480px] sm:p-12 ${product.accent}`}>
+          <div className="flex min-h-64 items-center justify-center bg-white p-6 sm:min-h-[480px] sm:p-12">
             <img src={product.image} alt={product.imageAlt ?? product.name} className="h-56 w-56 max-w-full object-contain sm:h-80 sm:w-80" />
           </div>
           <div className="flex flex-col justify-center p-6 sm:p-10 lg:p-12">
@@ -94,7 +94,7 @@ function ProductDetail() {
           <p className="mb-3 mt-1 text-sm text-zinc-600">{product.family} grubundaki seçenekleri bu ürünle karşılaştır.</p>
           <div className="grid gap-3 md:grid-cols-2">
             {similar.map(other=><article key={other.id} className="flex min-w-0 items-start gap-2 rounded-xl border border-zinc-200 p-3">
-              <img loading="lazy" src={other.image} alt="" className="h-16 w-14 shrink-0 object-contain"/>
+              <img loading="lazy" src={other.thumbnail ?? other.image} alt="" className="h-16 w-14 shrink-0 object-contain"/>
               <div className="flex min-w-0 flex-col items-start [overflow-wrap:anywhere]">
                 <p className="text-xs text-zinc-600">{other.brand} · {other.serving}</p>
                 <Link className="font-semibold hover:underline" to={'/products/'+other.id}>{other.name}</Link>

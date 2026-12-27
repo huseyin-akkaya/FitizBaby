@@ -1088,8 +1088,8 @@ const base = [
     "fiber": 3.4,
     "salt": 0.9,
     "packageSize": 390,
-    "image": "/images/products/lavas-uno.png",
-    "description": "390 g pakette altı adet lavaş. Görsel temsilidir.",
+    "image": "/images/products/photos/25.webp",
+    "description": "390 g pakette altı adet lavaş.",
     "ingredients": [
       "Buğday unu",
       "Su",
