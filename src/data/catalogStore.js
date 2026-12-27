@@ -1,9 +1,10 @@
+import {requiredNutrients} from './nutritionPolicy.js';
 import {inScope} from './productScope.js';
 import { products as builtInProducts } from './products.js';
 
 const KEY = 'fitizbaby-custom-products-v1';
 const listeners = new Set();
-const numericFields = ['calories', 'protein', 'carbs', 'sugar', 'fat', 'saturatedFat', 'fiber', 'salt'];
+const numericFields = ['calories', 'protein', 'carbs', 'sugar', 'fat', 'saturatedFat', 'fiber', 'transFat', 'salt'];
 export const productFields = numericFields;
 
 export function safeSourceUrl(value) {
@@ -11,19 +12,21 @@ export function safeSourceUrl(value) {
   try { const url = new URL(value); return ['https:', 'http:'].includes(url.protocol) ? url.href : ''; } catch { return ''; }
 }
 
-export function validateProduct(input) {
+export function validateProduct(input, {legacy=false}={}) {
   if (!input || typeof input !== 'object') return 'Ürün bilgileri geçersiz.';
   for (const key of ['name', 'brand', 'category']) {
     if (typeof input[key] !== 'string' || !input[key].trim() || input[key].length > 120) return 'Ürün adı, marka ve kategori alanlarını doldur (en fazla 120 karakter).';
   }
   if (!inScope(input)) return 'Alkol ve tütün ürünleri kataloğa eklenemez.';
   if (!['100 g', '100 ml'].includes(input.serving)) return 'Referans ölçüyü seç.';
+  if (!legacy && requiredNutrients.some(key=>input[key]==null || String(input[key]).trim()==='')) return 'Yıldızlı yedi besin değerini ambalajdan gir. Yalnızca lif ve trans yağ isteğe bağlıdır.';
   for (const key of numericFields) {
     const value = input[key];
     if (value === '' || value == null) continue;
-    if (!Number.isFinite(Number(value)) || Number(value) < 0 || Number(value) > (key === 'calories' ? 1000 : 100)) return 'Kalori 0–1000; besin değerleri 0–100 aralığında olmalı. Bilinmeyen alanları boş bırak.';
+    if (!Number.isFinite(Number(value)) || Number(value) < 0 || Number(value) > (key === 'calories' ? 1000 : 100)) return 'Kalori 0–1000 ve diğer değerler 0–100 aralığında olmalı.';
   }
   if (input.sugar !== '' && input.sugar != null && input.carbs !== '' && input.carbs != null && Number(input.sugar) > Number(input.carbs)) return 'Şeker, toplam karbonhidrattan fazla olamaz.';
+  if (Number(input.transFat)>Number(input.fat)) return 'Trans yağ, toplam yağdan fazla olamaz.';
   if (input.saturatedFat !== '' && input.saturatedFat != null && input.fat !== '' && input.fat != null && Number(input.saturatedFat) > Number(input.fat)) return 'Doymuş yağ, toplam yağdan fazla olamaz.';
   if (input.serving === '100 g' && ['protein', 'carbs', 'fat'].reduce((total, key) => total + (Number(input[key]) || 0), 0) > 101) return '100 g üründe protein, karbonhidrat ve yağ toplamı 100 g sınırını aşıyor; etiket değerlerini kontrol et.';
   for (const [key, max] of [['ingredientsText', 10000], ['allergensText', 2000], ['tracesText', 2000], ['sourceUrl', 2000]]) { if (input[key] != null && (typeof input[key] !== 'string' || input[key].length > max)) return 'Metin alanı çok uzun veya geçersiz.'; }
@@ -61,7 +64,7 @@ export function readLocalProductRecords() {
 export function getValidLocalProducts() {
   const seen = new Set();
   return readLocalProductRecords().filter(item => {
-    if (!item || typeof item.id !== 'string' || !/^custom-[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(item.id) || seen.has(item.id) || validateProduct(item)) return false;
+    if (!item || typeof item.id !== 'string' || !/^custom-[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(item.id) || seen.has(item.id) || validateProduct(item,{legacy:true})) return false;
     seen.add(item.id); return true;
   });
 }

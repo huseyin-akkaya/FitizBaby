@@ -6,7 +6,7 @@ import { addGuestProduct, getValidLocalProducts, readLocalProductRecords, normal
 import { productsRequest } from '../services/productsApi';
 
 const emptyRecords = [];
-const fields = ['name', 'brand', 'category', 'serving', 'calories', 'protein', 'carbs', 'sugar', 'fat', 'saturatedFat', 'fiber', 'salt', 'ingredientsText', 'allergensText', 'tracesText', 'sourceUrl', 'image'];
+const fields = ['name', 'brand', 'category', 'serving', 'calories', 'protein', 'carbs', 'sugar', 'fat', 'saturatedFat', 'fiber', 'transFat', 'salt', 'ingredientsText', 'allergensText', 'tracesText', 'sourceUrl', 'image'];
 const wire = record => Object.fromEntries(fields.filter(key => record[key] !== undefined).map(key => [key, record[key]]));
 function readGuest() {
   try { const records = getValidLocalProducts(); return { records, error: '', skipped: readLocalProductRecords().length - records.length }; }

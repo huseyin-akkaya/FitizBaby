@@ -1,3 +1,4 @@
+import {requiredNutrients} from '../../src/data/nutritionPolicy.js';
 import {inScope} from '../../src/data/productScope.js';
 import { z } from 'zod';
 import sharp from 'sharp';
@@ -7,10 +8,13 @@ const nutrient = max => z.union([z.number(), z.string().max(20).regex(/^(?:\d+(?
 const url = z.string().trim().max(2000).refine(value => !value || (() => { try { return ['https:', 'http:'].includes(new URL(value).protocol); } catch { return false; } })());
 export const productSchema = z.object({
   name: z.string().trim().min(1).max(120), brand: z.string().trim().min(1).max(120), category: z.string().trim().min(1).max(120),
-  serving: z.enum(['100 g', '100 ml']), calories: nutrient(1000), protein: nutrient(100), carbs: nutrient(100), sugar: nutrient(100), fat: nutrient(100), saturatedFat: nutrient(100), fiber: nutrient(100), salt: nutrient(100),
+  serving: z.enum(['100 g', '100 ml']), calories: nutrient(1000), protein: nutrient(100), carbs: nutrient(100), sugar: nutrient(100), fat: nutrient(100), saturatedFat: nutrient(100), fiber: nutrient(100), transFat: nutrient(100), salt: nutrient(100),
   ingredientsText: z.string().trim().min(1).max(10000), allergensText: z.string().max(2000).optional().default(''), tracesText: z.string().max(2000).optional().default(''),
   sourceUrl: url.optional().default(''), image: z.string().max(820000).nullable().optional().default(''),
-}).strict().refine(inScope).refine(input => Buffer.byteLength(JSON.stringify({ ...input, image: undefined }), 'utf8') <= 40000).refine(input => !(input.sugar != null && input.carbs != null && input.sugar > input.carbs) && !(input.saturatedFat != null && input.fat != null && input.saturatedFat > input.fat) && !(input.serving === '100 g' && (input.protein || 0) + (input.carbs || 0) + (input.fat || 0) > 101));
+}).strict().refine(inScope)
+  .refine(input => requiredNutrients.every(key=>Number.isFinite(input[key])))
+  .refine(input => input.transFat==null || input.transFat<=input.fat)
+  .refine(input => Buffer.byteLength(JSON.stringify({ ...input, image: undefined }), 'utf8') <= 40000).refine(input => !(input.sugar != null && input.carbs != null && input.sugar > input.carbs) && !(input.saturatedFat != null && input.fat != null && input.saturatedFat > input.fat) && !(input.serving === '100 g' && (input.protein || 0) + (input.carbs || 0) + (input.fat || 0) > 101));
 
 let decoding = 0;
 sharp.cache(false);

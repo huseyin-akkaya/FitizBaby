@@ -105,23 +105,31 @@ function Compare() {
         <section className="overflow-hidden rounded-2xl border border-zinc-200 bg-white shadow-sm" aria-labelledby="nutrition-heading">
           <div className="border-b border-zinc-100 p-5 sm:p-6">
             <h2 id="nutrition-heading" className="text-xl font-bold text-zinc-950">Besin değerleri</h2>
+            <p className="mt-1 text-sm text-zinc-600">Tabloda ortak değerler gösterilir. Yalnızca bazı etiketlerde bulunan ek değerler tablonun altındadır.</p>
             {sameServing && <p className="mt-1 text-sm text-zinc-600">Tüm değerler <strong>{selected[0].serving}</strong> için verilmiştir.</p>}
           </div>
           {!sameServing && <p className="mx-5 mt-4 rounded-xl bg-amber-50 p-3 text-sm leading-5 text-amber-900 sm:mx-6">Referans ölçüleri farklı ({selected.map((product) => `${product.name}: ${product.serving || "belirtilmemiş"}`).join(" · ")}). Besin değerleri gösteriliyor; doğrudan sıralama ve bu değerlere dayalı puanlama yapılmıyor.</p>}
           <ComparisonTable heading="nutrition-heading" products={selected} nutrition>
             {nutrientRows.map(([label, key, unit, direction]) => {
               const values = selected.map(product => product[key]);
-              if (values.every(value => value == null)) return null;
+              if (!values.every(Number.isFinite)) return null;
               const comparable = !mixedCategories && sameServing && direction && values.every(Number.isFinite);
               const best = comparable ? (direction === "high" ? Math.max(...values) : Math.min(...values)) : null;
               return <ComparisonRow key={key} products={selected} label={label}
                 hint={!direction ? "Hedefe göre değişir" : undefined}
                 showServing={!sameServing}
                 highlight={product => best != null && product[key] === best}
-                value={product => product[key] == null ? "Bilgi yok" : `${product[key].toLocaleString("tr-TR", {maximumFractionDigits: 10})} ${unit}`}
+                value={product => `${product[key].toLocaleString("tr-TR", {maximumFractionDigits: 10})} ${unit}`}
               />;
             })}
           </ComparisonTable>
+          {selected.map(product=>{
+            const extra=nutrientRows.filter(([,key])=> Number.isFinite(product[key]) && selected.some(p=>!Number.isFinite(p[key])));
+            return extra.length ? <p key={product.id} className="mx-5 my-3 rounded-xl bg-zinc-50 p-3 text-sm [overflow-wrap:anywhere]">
+              <strong>{product.brand} · {product.name} ({product.serving})</strong>
+              {extra.map(([label,key,unit])=><span key={key} className="block">{label} · {product[key].toLocaleString("tr-TR",{maximumFractionDigits:10})} {unit}</span>)}
+            </p> : null;
+          })}
           <p className="border-t border-zinc-100 px-5 py-3 text-sm leading-6 text-zinc-600">Yeşil vurgular yalnızca aynı referans ölçüde karşılaştırılabilen kriterlerde öne çıkan değeri gösterir. Karbonhidrat nötr bırakılır.</p>
         </section>
 

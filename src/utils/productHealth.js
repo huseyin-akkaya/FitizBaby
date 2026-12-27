@@ -1,6 +1,7 @@
+import {requiredNutrients} from '../data/nutritionPolicy.js';
 import {healthEvidence, evidenceCheckedAt, analysisVersion} from '../data/healthEvidence.js';
 
-export const nutrientLabels = {calories:'Kalori',protein:'Protein',carbs:'Karbonhidrat',sugar:'Şeker',fat:'Yağ',saturatedFat:'Doymuş yağ',fiber:'Lif',salt:'Tuz'};
+export const nutrientLabels = {calories:'Kalori',protein:'Protein',carbs:'Karbonhidrat',sugar:'Şeker',fat:'Yağ',saturatedFat:'Doymuş yağ',fiber:'Lif',transFat:'Trans yağ',salt:'Tuz'};
 export const healthNumber = value => new Intl.NumberFormat('tr-TR',{maximumFractionDigits:4}).format(value);
 export const knownNutrient = value => typeof value === 'number' && Number.isFinite(value) && value >= 0;
 const folded = value => String(value || '').toLocaleLowerCase('tr-TR').normalize('NFD').replace(/\p{M}/gu,'').replace(/ı/g,'i');
@@ -98,7 +99,7 @@ export function getProductHealth(product){
   const msg=matchedIngredients(product,patterns.msg);
   if(msg.length)add(context,'msg','MSG hakkında bilinenler','İçerik eşleşmesi: '+msg.join(' · '),'FDA, MSG kullanımını genel olarak güvenli kabul eder.','Bu, herkese uygunluk garantisi değildir. Adının veya E621 kodunun varlığından ürün için zarar sonucu çıkarılmaz; miktar bilinmiyor.',['msg']);
   if(validUnit&&knownNutrient(product.sugar))add(context,'total-sugar','Toplam şeker ile serbest şeker farklıdır','Etiket: '+label('sugar')+'.','WHO’nun serbest şeker tanımı, toplam şekerle aynı değildir.','Etiketteki toplam şekeri doğrudan ilave şekere çevirmeyiz.',['diet']);
-  const missing=Object.keys(nutrientLabels).filter(key=>!knownNutrient(product[key]));
+  const missing=requiredNutrients.filter(key=>!knownNutrient(product[key]));
   const findings=[...benefits,...cautions,...context];
   return {benefits,cautions,context,findings,missing,validUnit,contains,traces,version:analysisVersion,checkedAt:evidenceCheckedAt};
 }

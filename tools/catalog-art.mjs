@@ -35,6 +35,6 @@ function draw({brand,name,id,family,category,serving}) {
  <rect x="${lid[0]}" y="${lid[1]}" width="${lid[2]}" height="${lid[3]}" rx="5" fill="url(#light)"/>
  </svg>`;
 }
-for(const product of products.filter(p=>p.id>=1000)) {
+for(const product of products.filter(p=>p.id>=Number(process.argv[2] || 1000))) {
  await sharp(Buffer.from(draw(product))).webp({quality:84}).toFile(dir+'/'+product.id+'.webp');
 }

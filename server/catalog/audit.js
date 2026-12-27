@@ -1,3 +1,4 @@
+import {hasFullNutrition} from '../../src/data/nutritionPolicy.js';
 import {existsSync} from 'node:fs';
 import {fileURLToPath} from 'node:url';
 import {resolve,sep} from 'node:path';
@@ -16,10 +17,11 @@ for(const product of products){
  const image=resolve(publicRoot,String(product.image||'').replace(/^\//,''));
  if(!image.startsWith(resolve(publicRoot)+sep)||!existsSync(image))errors.push('Yerel görsel bulunamadı: '+product.id);
  if(!['100 g','100 ml'].includes(product.serving))errors.push('Geçersiz referans: '+product.id);
+ if(!hasFullNutrition(product))errors.push('Eksik besin tablosu veya kaynak: '+product.id);
  const result=getProductHealth(product);
  if(result.findings.some(finding=>!finding.sources.length||!finding.observation||!finding.limitation))errors.push('Eksik değerlendirme dayanağı: '+product.id);
  if(result.missing.length)console.log(product.id+' · '+product.brand+' '+product.name+' · Bilinmeyen: '+result.missing.map(key=>nutrientLabels[key]).join(', '));
  if(product.allergenInfo?.mayContain==null)console.log(product.id+' · Eser miktar bilgisi kaynakta bilinmiyor.');
 }
 if(errors.length){for(const error of errors)console.error(error);process.exitCode=1;}
-else console.log('Kimlik, referans, yerel görsel ve değerlendirme dayanakları geçerli. Bilinmeyen alanlar sıfıra çevrilmedi.');
+else console.log('Kimlik, referans, yedi besin değeri, kaynak, yerel görsel ve değerlendirme dayanakları geçerli. Bilinmeyen alanlar sıfıra çevrilmedi.');

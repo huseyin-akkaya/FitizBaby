@@ -102,8 +102,8 @@ export default function ProductHealth({product,amount,onAmountChange}){
         <section className="evidence-portion" aria-label="Benim porsiyonum">
           <div><h3>Benim porsiyonum</h3><p>{getPortionCaption(product,amount)} etiketten hesaplanan yaklaşık değerler.</p></div>
           {!portion?<p role="alert">Geçerli bir etiket referansı ve 0’dan büyük, en fazla 100000 {unit} miktar gerekli.</p>:
-            <dl aria-live="polite">{Object.entries(nutrientLabels).map(([key,label])=><div key={key}>
-              <dt>{label}</dt><dd>{portion[key]===null?'Bilinmiyor':portionNumber(portion[key])+' '+(key==='calories'?'kcal':'g')}</dd>
+            <dl aria-live="polite">{Object.entries(nutrientLabels).filter(([key])=>portion[key]!=null).map(([key,label])=><div key={key}>
+              <dt>{label}</dt><dd>{portionNumber(portion[key])+' '+(key==='calories'?'kcal':'g')}</dd>
             </div>)}</dl>}
           <p className="evidence-note">100 g/ml sınıflaması porsiyon değişince değişmez. Porsiyon hesabı kişisel güvenli miktar veya alerji güvenliği hesaplamaz.</p>
         </section>

@@ -13,7 +13,7 @@ const day='day:2026-11-20';
 const emptyDay=()=>({breakfast:[],lunch:[],dinner:[],snacks:[]});
 const entry=productId=>({id:randomUUID(),productId,mode:'custom',amount:100,packageSize:'',packageCount:1});
 const profile={goal:'Dengeli beslenme',calories:2100,protein:110,carbs:240,fat:65};
-const product={name:'Tarihsel Ürün',brand:'Test',category:'Kahvaltılık',serving:'100 g',calories:100,protein:10,carbs:10,fat:2,ingredientsText:'Yulaf',image:''};
+const product={name:'Tarihsel Ürün',brand:'Test',category:'Kahvaltılık',serving:'100 g',calories:100,protein:10,carbs:10,fat:2,sugar:1,saturatedFat:0.2,salt:0,ingredientsText:'Yulaf',image:''};
 async function api(action){
  const server=createApp(database).listen(0,'127.0.0.1');await once(server,'listening');
  const request=(path,{method='GET',data,cookie,account,raw,headers={}}={})=>fetch('http://127.0.0.1:'+server.address().port+'/api/v1/'+path,{method,headers:{...(!['GET','HEAD'].includes(method)?{Origin:'http://localhost:8080','Content-Type':'application/json'}:{}),...(cookie?{Cookie:cookie}:{}),...(account?{'X-FitizBaby-Account':account}:{}),...headers},body:raw??(data===undefined?undefined:JSON.stringify(data))});

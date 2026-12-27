@@ -3,7 +3,7 @@
 const fold = text => text.toLowerCase().normalize('NFD').replace(/\p{M}/gu, '').replaceAll('ı','i');
 const definitions = {
   'Koruyucu': [
-    ['Potasyum sorbat',202,'potassium sorbate'], ['Kalsiyum propiyonat',282,'calcium propionate','kalsiyum propionat'],
+    ['Potasyum sorbat',202,'potassium sorbate','postasyum sorbat'], ['Kalsiyum propiyonat',282,'calcium propionate','kalsiyum propionat'],
     ['Sorbik asit',200], ['Propiyonik asit',280], ['Potasyum propiyonat',283], ['Sodyum sülfit',221], ['Benzoik asit',210], ['Sodyum benzoat',211,'sodium benzoate'],
     ['Potasyum benzoat',212], ['Kalsiyum benzoat',213], ['Sodyum propiyonat',281],
     ['Sodyum nitrit',250], ['Potasyum nitrit',249], ['Sodyum nitrat',251], ['Potasyum nitrat',252],
@@ -23,7 +23,7 @@ const definitions = {
     ['Amonyum fosfatitler',442,'amonyum fosfatitleri'],
     ['Yağ asitlerinin mono ve digliseritlerinin mono ve diasetil tartarik asit esterleri','472e','mono ve diasetil tartarik asit esterleri'],
     ['Lesitin',322,'lesitinler','ayçiçeği lesitinleri','ayçiçeği lesitini','soya lesitini'],
-    ['Yağ asitlerinin mono ve digliseritleri',471,'mono ve digliseritler','mono ve digliserit'],
+    ['Yağ asitlerinin mono ve digliseritleri',471,'mono ve digliseritler','mono ve digliserit','yağ asitlerinin mono ve digliseridleri'],
     ['Sodyum stearoil laktilat',481,'sodyum stearol 2 laktilat','sodyum stearoil 2 laktilat'],
   ],
   'Kabartıcı': [['Sodyum bikarbonat','500ii','sodyum hidrojen karbonat','sodyum hidrojenkarbonat'],['Sodyum asit pirofosfat','450i','disodyum difosfat'], ['Amonyum hidrojen karbonat','503ii','amonyum bikarbonat'], ['Potasyum karbonatlar',501,'potasyum karbonat']],

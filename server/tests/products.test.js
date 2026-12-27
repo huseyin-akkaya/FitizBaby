@@ -10,7 +10,7 @@ import { decodeImage } from '../products/validation.js';
 const integration = Boolean(process.env.FITIZBABY_TEST_DATABASE_URL);
 const database = integration ? createPool(process.env.FITIZBABY_TEST_DATABASE_URL) : null;
 const owner = integration ? createPool(process.env.FITIZBABY_TEST_OWNER_URL) : null;
-const baseProduct = { name: 'Etiket Testi', brand: 'Test', category: 'Kahvaltılık', serving: '100 g', calories: 350, protein: 15, carbs: 40, sugar: 3, fat: 10, ingredientsText: 'Yulaf\nSüt', allergensText: 'Süt', tracesText: '', sourceUrl: 'https://example.test/label', image: '' };
+const baseProduct = { name: 'Etiket Testi', brand: 'Test', category: 'Kahvaltılık', serving: '100 g', calories: 350, protein: 15, carbs: 40, sugar: 3, fat: 10, saturatedFat: 2, salt: 0.4, ingredientsText: 'Yulaf\nSüt', allergensText: 'Süt', tracesText: '', sourceUrl: 'https://example.test/label', image: '' };
 const id = () => 'custom-' + randomUUID();
 async function withApi(action) {
   const server = createApp(database).listen(0, '127.0.0.1'); await once(server, 'listening');

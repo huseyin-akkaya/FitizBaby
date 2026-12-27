@@ -5,7 +5,9 @@ import { inScope } from '../../src/data/productScope.js';
 import { getComparisonResult } from '../../src/utils/comparison.js';
 import { similarProducts, passesExclusions, fewerAlternative, reviewLabel, byAdditives, labelVerdict } from '../../src/utils/labelReview.js';
 
-const [uno,epmek] = products.filter(p=>p.category==='Ekmek ve Lavaş');
+const uno=products.find(p=>p.id===25);
+const aly=products.find(p=>p.id===3158);
+const heinz=products.find(p=>p.id===1102);
 const custom = ingredientsText=>reviewLabel({ingredientsText,userProvided:true});
 
 test('K13 · preservatives by name and code, deduplication and negation',()=>{
@@ -26,12 +28,13 @@ test('K13 · preservatives by name and code, deduplication and negation',()=>{
 test('K14 · comparison and sorting use independent ingredient labels',()=>{
   assert.equal(reviewLabel(uno).items.length,11);
   assert.equal(reviewLabel(uno).preservatives.length,2);
-  assert.equal(reviewLabel(epmek).items.length,0);
-  assert.equal(epmek.calories,null);
-  assert.equal(fewerAlternative(uno,products),epmek);
-  assert.equal(fewerAlternative(epmek,products),null);
-  assert.equal(fewerAlternative(uno,[{...epmek,userProvided:true}]),null);
-  assert.match(labelVerdict([uno,epmek]),/Epmek/);
+  assert.equal(reviewLabel(aly).items.length,8);
+  assert.equal(reviewLabel(heinz).items.length,0);
+  assert.ok(Number.isFinite(aly.calories));
+  assert.equal(fewerAlternative(uno,products),aly);
+  assert.equal(fewerAlternative(aly,products),null);
+  assert.equal(fewerAlternative(uno,[{...aly,userProvided:true}]),null);
+  assert.match(labelVerdict([uno,aly]),/Aly/);
   assert.match(labelVerdict([uno,uno]),/aynı/);
   assert.match(labelVerdict([uno,products[0]]),/Farklı/);
   assert.equal(reviewLabel(products.find(p=>p.id===7)).preservatives.length,1);
@@ -41,9 +44,9 @@ test('K14 · comparison and sorting use independent ingredient labels',()=>{
 
 test('K15 · missing and self-reported labels cannot lead',()=>{
   assert.equal(reviewLabel({}),null);
-  for (const other of [{...epmek,ingredients:[]},{...epmek,userProvided:true},{...epmek,ingredientSource:null},{...epmek,ingredients:['E9999']}]) {
+  for (const other of [{...aly,ingredients:[]},{...aly,userProvided:true},{...aly,ingredientSource:null},{...aly,ingredients:['E9999']}]) {
     assert.match(labelVerdict([uno,other]),/sıralama yapılmadı/);
-    assert.deepEqual([other,uno,epmek].sort(byAdditives),[epmek,uno,other]);
+    assert.deepEqual([other,uno,aly].sort(byAdditives),[aly,uno,other]);
   }
 });
 
@@ -78,7 +81,7 @@ test('K17 · notices use positive declarations and the stated role of sulphites'
 
 test('K18 · exclusions and comparison respect missing data, family and reference',()=>{
   assert.ok(!passesExclusions(uno,['Koruyucu']));
-  assert.ok(passesExclusions(epmek,['Koruyucu','Palm yağı']));
+  assert.ok(passesExclusions(heinz,['Koruyucu','Palm yağı']));
   const partial=products.find(p=>!reviewLabel(p)?.rankable);
   assert.ok(partial && !passesExclusions(partial,['Kafein']));
   assert.match(labelVerdict([uno,partial]),/sıralama yapılmadı/);

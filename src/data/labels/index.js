@@ -1,3 +1,6 @@
+import {supplement} from './supplement.js';
+import {nutritionUpdates} from './nutrition.js';
+import {hasFullNutrition} from '../nutritionPolicy.js';
 import { drinks } from './drinks.js';
 import { meals } from './meals.js';
 import { snacks } from './snacks.js';
@@ -59,7 +62,7 @@ function groupIngredients(parts) {
 
 function fromLabel({source,url,contains,traces,...row}) {
   const family = aliases[row.family] ?? row.family;
-  const reference = {label:source,url,checkedAt:'2026-12-26'};
+  const reference = {label:source,url,checkedAt:row.checkedAt ?? '2026-12-26'};
   return {
     ...row, ingredients:groupIngredients(row.ingredients), family:display[family] ?? family,
     ingredientSource:reference, nutritionSource:[row.calories,row.protein,row.carbs,row.fat].some(v=>v!=null) ? reference : null,
@@ -72,9 +75,30 @@ function fromLabel({source,url,contains,traces,...row}) {
   };
 }
 
+// Unpublished labels retain their original identifiers. Never reuse an old ID for
+// another product, since favourites and historical diary entries reference them.
+const retired = new Set([21,26,1347,3004,3045,3075,3088,3114,3125,3126,3134,3136,3144,3149,3150,3153,3186,3187,3188,3198,3203,3205,3228,3234,3259,3293,3304]);
+const updates = new Map(nutritionUpdates.map(row=>[row.id,row]));
+
+function applyNutrition(product) {
+  const update = updates.get(product.id);
+  if (!update) return product;
+  const {url,label,note,...values} = update;
+  const changedUnit=values.serving && values.serving!==product.serving;
+  return {
+    ...product, ...values, nutritionNote:note ?? null,
+    ...(changedUnit ? {packageSize:null,nutritionKind:'food'} : {}),
+    nutritionSource:{url,label,checkedAt:'2026-12-27'},
+  };
+}
+
 export function extendCatalog(base) {
-  return [
+  const catalog = [
     ...base.map(product=>({...product, family:originalFamilies[product.id-1]})),
-    ...[...drinks,...meals,...snacks,...staples,...extra].map(fromLabel),
-  ];
+    ...[...drinks,...meals,...snacks,...staples,...extra,...supplement].map(fromLabel),
+  ].filter(p=>!retired.has(p.id)).map(applyNutrition);
+  // A newly incomplete row must fail validation, never vanish silently.
+  const invalid=catalog.filter(p=>!hasFullNutrition(p));
+  if (invalid.length) throw new Error('Eksik veya tutarsız besin değerleri · '+invalid.map(p=>p.id).join(', '));
+  return catalog;
 }
