@@ -17,7 +17,12 @@ test('Built SPA: direct registration, assets, API routing and private files', as
     const script = html.match(/src="(\/assets\/[^"]+\.js)"/)?.[1];
     assert.ok(script);
     assert.equal((await fetch(base + script)).status, 200);
-    for (const path of ['/register', '/login', '/today', '/products/1']) {
+    const reader = await fetch(base + '/ocr/worker.min.js');
+    assert.equal(reader.status, 200);
+    assert.match(reader.headers.get('content-security-policy'), /wasm-unsafe-eval/);
+    assert.doesNotMatch(root.headers.get('content-security-policy'), /wasm-unsafe-eval/);
+    assert.equal((await fetch(base + '/ocr/tur.traineddata.gz')).status, 200);
+    for (const path of ['/etiket', '/register', '/login', '/today', '/products/1']) {
       assert.equal(await (await fetch(base + path)).text(), html);
     }
     for (const path of ['/.env', '/.env.mail', '/server/config.js', '/assets/missing.js']) {
