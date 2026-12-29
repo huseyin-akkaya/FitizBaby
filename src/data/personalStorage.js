@@ -1,3 +1,5 @@
+import {timedJson} from '../services/timedJson.js';
+
 const listeners = new Set();
 const fixed = { 'fitizbaby-nutrition-profile':'profile', 'fitizbaby-nutrition-plan-v1':'plan', 'fitizbaby.daily-macro-targets.v1':'targets' };
 export const toDocumentKey = key => fixed[key] || (/^fitizbaby\.daily-macro-log\.(\d{4}-\d{2}-\d{2})\.v1$/.exec(key)?.[1] ? 'day:' + /^fitizbaby\.daily-macro-log\.(\d{4}-\d{2}-\d{2})\.v1$/.exec(key)[1] : null);
@@ -15,10 +17,9 @@ export const isDirty = doc => doc && canonical(doc.draft) !== canonical(doc.data
 async function request(path='',method='GET',body,expectedScope=state.scope) {
   const scope=expectedScope;
   if(state.scope!==scope)throw new Error('Hesap değişti.'); const signal=controller?.signal;
-  let response;
-  try { response=await fetch('/api/v1/nutrition'+path,{method,credentials:'same-origin',cache:'no-store',headers:{'X-FitizBaby-Account':scope,...(body===undefined?{}:{'Content-Type':'application/json'})},body:body===undefined?undefined:JSON.stringify(body),signal:signal?AbortSignal.any([signal,AbortSignal.timeout(15000)]):AbortSignal.timeout(15000)}); }
-  catch(error) { throw new Error('Beslenme sunucusuna ulaşılamadı. Taslaklar korundu; kayıt sonucunu yenileyerek kontrol et.',{cause:error}); }
-  const result=await response.json().catch(()=>({}));
+  let response, result;
+  try { ({response, result} = await timedJson('/api/v1/nutrition'+path,{method,credentials:'same-origin',cache:'no-store',headers:{'X-FitizBaby-Account':scope,...(body===undefined?{}:{'Content-Type':'application/json'})},body:body===undefined?undefined:JSON.stringify(body),signal}, 15000)); }
+  catch(error) { throw new Error(method==='GET'?'Beslenme kayıtların yüklenemedi. Bağlantını kontrol et.':'Beslenme sunucusuna ulaşılamadı. Taslaklar korundu; kayıt sonucunu yenileyerek kontrol et.',{cause:error}); }
   if (state.scope!==scope || signal?.aborted) throw new Error('Hesap değişti.');
   if(!response.ok) throw new Error(result.error?.message || 'Beslenme kaydı tamamlanamadı.');
   if(result.userId!==scope) throw new Error('Yanıt etkin hesapla eşleşmedi.');

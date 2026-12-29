@@ -1,3 +1,4 @@
+import {useTodayFeedback} from '../hooks/useTodayFeedback';
 import BrandMark from './BrandMark';
 import VisitorNav from './VisitorNav';
 import {useAuth} from '../hooks/useAuth';
@@ -7,6 +8,8 @@ import AuthActions from "./AuthActions";
 
 function Navbar() {
     const [isMenuOpen, setIsMenuOpen] = useState(false);
+    const {setPanelOpen}=useTodayFeedback();
+    const openFiliz=()=>{setIsMenuOpen(false);setPanelOpen(true);};
     const {user}=useAuth();
     const {pathname}=useLocation();
     if(!user)return <VisitorNav/>;
@@ -74,7 +77,10 @@ function Navbar() {
                 </div>
 
                 {/* Navbar'ın sağ tarafındaki kullanıcı işlemleri */}
-                <div className="hidden xl:flex shrink-0"><AuthActions /></div>
+                <div className="hidden xl:flex shrink-0 items-center gap-3">
+                    <button type="button" aria-haspopup="dialog" onClick={openFiliz} className="text-sm text-green-400">Filiz ayarları</button>
+                    <AuthActions />
+                </div>
                 {/* Mobil veya küçük ekran cihazlar için hamburger menü butonu */}
                 <button aria-label="Menüyü aç veya kapat" aria-expanded={isMenuOpen} onClick={() => setIsMenuOpen(!isMenuOpen)} className="xl:hidden p-2 rounded-lg cursor-pointer transition hover:bg-zinc-800">
                      {isMenuOpen ? (
@@ -138,6 +144,7 @@ function Navbar() {
             </div>
             {/* Mobil menü açıldığında gösterilecek içerik */}
              <div
+                inert={!isMenuOpen}
                 className={`xl:hidden overflow-hidden border-t border-zinc-800 bg-zinc-950 px-6 transition-all duration-200 ease-out ${
                     isMenuOpen
                     ? "max-h-[80vh] overflow-y-auto py-4 opacity-100"
@@ -145,6 +152,7 @@ function Navbar() {
                 }`}
                 >
                    
+                    <button type="button" aria-haspopup="dialog" onClick={openFiliz} className="mb-3 min-h-11 text-green-400">Filiz ayarları</button>
                     {/* Mobil menüdeki sayfa bağlantıları */}
                     <div className="flex flex-col gap-4">
                         <Link to="/today" aria-current={pathname==='/today'?'page':undefined} onClick={()=>setIsMenuOpen(false)} className="transition hover:text-green-400">Bugünüm</Link>

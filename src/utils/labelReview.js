@@ -84,7 +84,9 @@ export function reviewLabel(product) {
   let unnamedPreservative = false;
   for (const line of text.split(/[;\n.]/)) {
     const clean = fold(line).replace(/[-‐–]/g,' ').replace(/\s+/g,' ')
-      .replace(/\be\s*(\d{3,4})(?:\s*\((i{1,3}|iv)\))?/g,(_,id,suffix) => 'e'+id+(suffix||''));
+      .replace(/\be\s*(\d{3,4})(?:\s*\((i{1,3}|iv)\))?/g,(_,id,suffix) => 'e'+id+(suffix||''))
+      // A group number and its explicit name on one label describe a single ingredient.
+      .replace(/\be500\s+(?=sodyum (?:bikarbonat|hidrojen ?karbonat)\b)/g, '');
     // A claim in one clause must not hide a separate declaration.
     const clauses = clean.split(/,|\bama\b|\bancak\b/).filter(part => !negative.test(part));
     const positive = clauses.join(',');

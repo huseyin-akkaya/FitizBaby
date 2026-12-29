@@ -32,3 +32,12 @@ test('K29 · the reason includes a mismatch between grams and millilitres', () =
   const pepsi = products.find(p=>p.brand==='Pepsi' && p.name==='Kola 1 L');
   assert.match(quickComparison([lor,pepsi]).reason,/ölçüleri farklı/);
 });
+test('K38 · named E500 is counted once across the three tortilla labels', () => {
+  const result = compare(3159,3160,3161);
+  assert.equal(result.title,'Berabere');
+  assert.deepEqual(result.leaders.map(row=>row.product.id),[3159,3160]);
+  assert.deepEqual(result.rows.map(({label})=>[label.items.length,label.preservatives.length]),[[8,2],[8,2],[11,2]]);
+  const ambiguous = {...p(3160),ingredients:['Un','E500','Sodyum Bikarbonat']};
+  assert.equal(quickComparison([p(3159),ambiguous]).leaders,undefined);
+  assert.equal(quickComparison([p(3159),ambiguous]).rows[1].label.rankable,false);
+});
