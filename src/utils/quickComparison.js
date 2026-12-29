@@ -5,8 +5,8 @@ export function quickComparison(products) {
   const skip = reason => ({rows, title:'Kazanan belirlenmedi', reason});
   if (products.length < 2) return skip('Bir ürün daha seç.');
   if (rows.some(row => !row.label?.rankable)) return skip('Eksik veya doğrulanmamış etiket var.');
-  if (!products[0].family || products.some(p => p.family !== products[0].family)) return skip('Aynı gruptan ürünler seç.');
   if (!products[0].serving || products.some(p => p.serving !== products[0].serving)) return skip('Referans ölçüleri farklı.');
+  if (!products[0].family || products.some(p => p.family !== products[0].family)) return skip('Aynı gruptan ürünler seç.');
   const least = Math.min(...rows.map(row => row.label.items.length));
   const fewestPreservatives = Math.min(...rows.map(row => row.label.preservatives.length));
   const best = rows.filter(({label}) => label.items.length === least && label.preservatives.length === fewestPreservatives);

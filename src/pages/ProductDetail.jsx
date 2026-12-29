@@ -25,6 +25,27 @@ const nutrients = [
   ["Tuz", "salt", "g"],
 ];
 
+function SimilarPicker({product, similar}) {
+  const navigate = useNavigate();
+  const [ids, setIds] = useState([]);
+  const chosen = ids.filter(id => similar.some(other => other.id === id));
+  return <details className="mb-4 rounded-xl bg-green-50 p-3">
+    <summary className="cursor-pointer py-1 font-semibold text-green-900">Benzerleri karşılaştır</summary>
+    <p className="py-2 text-sm">En fazla üç alternatif seç.</p>
+    {similar.map(other => <label key={other.id} className="flex min-h-12 items-center gap-3 border-t border-green-100 py-2 text-sm [overflow-wrap:anywhere]">
+      <input type="checkbox" className="h-5 w-5 shrink-0 accent-green-800" checked={chosen.includes(other.id)}
+        disabled={chosen.length >= 3 && !chosen.includes(other.id)}
+        onChange={e => setIds(e.target.checked ? [...chosen,other.id] : chosen.filter(id => id !== other.id))}/>
+      {other.brand} · {other.name}
+    </label>)}
+    <button type="button" className="mt-2 w-full rounded-xl bg-green-800 px-3 py-3 text-sm font-semibold text-white disabled:opacity-50"
+      disabled={!chosen.length} onClick={() => {
+        saveComparedIds([product.id,...chosen]);
+        navigate('/compare');
+      }}>Etiketleri karşılaştır ({chosen.length + 1}/4)</button>
+  </details>;
+}
+
 function ProductDetail() {
   const { id } = useParams();
   const navigate = useNavigate();
@@ -92,6 +113,7 @@ function ProductDetail() {
         {similar.length>0 && <section aria-labelledby="similar-title" className="rounded-2xl border border-zinc-200 bg-white p-4 sm:p-6">
           <h2 id="similar-title" className="text-xl font-bold">Benzer ürünler ({similar.length})</h2>
           <p className="mb-3 mt-1 text-sm text-zinc-600">{product.family} grubundaki seçenekleri bu ürünle karşılaştır.</p>
+          <SimilarPicker key={product.id} product={product} similar={similar}/>
           <div className="grid gap-3 md:grid-cols-2">
             {similar.map(other=><article key={other.id} className="flex min-w-0 items-start gap-2 rounded-xl border border-zinc-200 p-3">
               <img loading="lazy" src={other.thumbnail ?? other.image} alt="" className="h-16 w-14 shrink-0 object-contain"/>

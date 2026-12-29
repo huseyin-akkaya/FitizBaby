@@ -27,3 +27,8 @@ test('K39 · a higher preservative count blocks a win, a lower one breaks an add
   assert.equal(quickComparison([a,b]).winner,undefined);
   assert.equal(quickComparison([a,{...b,ingredients:['Un, E330']}]).winner.product.id,b.id);
 });
+test('K29 · the reason includes a mismatch between grams and millilitres', () => {
+  const lor = products.find(p=>p.brand==='Teksüt' && p.name==='Lor Peyniri');
+  const pepsi = products.find(p=>p.brand==='Pepsi' && p.name==='Kola 1 L');
+  assert.match(quickComparison([lor,pepsi]).reason,/ölçüleri farklı/);
+});
