@@ -1,7 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { products } from '../../src/data/products.js';
-import { extractIngredients, inspectScan } from '../../src/utils/scanLabel.js';
+import { prepareParagraph } from '../../src/utils/labelParagraph.js';
+import { extractIngredients, inspectScan, referenceLabel, reviewTokens } from '../../src/utils/scanLabel.js';
 
 const text = 'Domates, şeker, sirke, tuz, koruyucu (E211)';
 test('extracts Turkish ingredients without nutrition table, keeps original codes', () => {
@@ -35,4 +36,43 @@ test('missing group, unknown codes, poor reading and excluded products never get
     assert.equal(inspectScan(input,'Lavaş', products).options?.length || 0, 0);
   }
   assert.equal(inspectScan(text,'',products).options.length,0);
+});
+test('K35 · a multilingual wrapper keeps the Turkish trace warning, not the address or negative claim', () => {
+  const tr = 'Yulaf Ezmesi, Çikolata, Emülgatör (Ayçiçek Lesitini), tuz. Eser miktarda Soya Ürünü ve Yumurta içerebilir.';
+  const raw = 'TR İÇİNDEKİLER: ' + tr + ' AZ Tərkibi: yulaf, şokolad. Ürünlerimizin Hiçbir Çeşidine Alkol, Domuz Yağı ve Türevleri Katılmamıştır. Üretici Firma: Örnek';
+  assert.equal(extractIngredients(raw),tr);
+  const {label,options} = inspectScan(raw,'Granola',products);
+  assert.deepEqual(label.items.map(item=>item.code),['E322']);
+  assert.deepEqual(label.unknown,[]);
+  assert.equal(options.length,3);
+  assert.equal(options.every(o=>o.product.family==='Granola'),true);
+  assert.equal(extractIngredients('Yulaf, erımiktarda Soya ve Yumurta içerebilir. Hemi ğ Ra ikinci dil Allergen xabardarlığı: ...'), 'Yulaf, erımiktarda Soya ve Yumurta içerebilir.');
+});
+
+test('K35 · scope still rejects excluded products and explicit ingredients', () => {
+  for (const input of ['Bira İçindekiler: Su, malt', 'Tütün, E211', 'Su, alkol, şeker', 'Viski, alkol içermez']) {
+    assert.match(inspectScan(input,'',products).error,/değerlendirme dışında/);
+  }
+  for (const input of ['Yulaf, tuz. Alkol içermez.', 'Un, şeker. Ürünlerimizin Hiçbir Çeşidine Alkol, Domuz Yağı vam yarra']) {
+    assert.ok(inspectScan(input,'',products).label);
+  }
+});
+
+test('K35 · a similar reference is never substituted for the scanned list', () => {
+  const granola = products.find(product=>product.id===3168);
+  const input = granola.ingredients.join(', ').replace('Ayçiçek Lesitini','E999').replace('%41','941');
+  assert.equal(referenceLabel(input,products)?.id,granola.id);
+  assert.equal(referenceLabel(input,[granola,{...granola,id:99}]),null);
+  assert.equal(referenceLabel('Şeker, kakao',products),null);
+  const result = inspectScan(input,'Granola',products);
+  assert.deepEqual(result.label.unknown,['E999']);
+  assert.equal(result.options.length,0);
+});
+
+test('K37 · flag ambiguous readings at their exact positions, keep percentages and clear codes', () => {
+  const raw = 'Yulaf %41, E211, Çiya 962, Kinoa 962, E2O2';
+  const flags = reviewTokens(raw);
+  assert.deepEqual(flags.map(t=>t.value),['962','962','E2O2']);
+  assert.ok(flags.every(({index,value})=>raw.slice(index,index+value.length)===value));
+  assert.equal(prepareParagraph(new Uint8Array(400*300),400,300),null);
 });

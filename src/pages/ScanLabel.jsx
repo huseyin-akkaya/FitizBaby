@@ -1,7 +1,7 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { products } from '../data/products.js';
-import { inspectScan } from '../utils/scanLabel.js';
+import { inspectScan, referenceLabel, reviewTokens, extractIngredients } from '../utils/scanLabel.js';
 import { readPhoto } from '../utils/readPhoto.js';
 
 const families = [...new Set(products.map(p => p.family).filter(Boolean))].sort((a,b) => a.localeCompare(b,'tr'));
@@ -49,6 +49,8 @@ export default function ScanLabel() {
   const canvas = useRef(null);
   const current = useRef(null);
   const results = useRef(null);
+  const editor = useRef(null);
+  const [raw,setRaw] = useState('');
   const [preview,setPreview] = useState(false);
   const [zoom,setZoom] = useState(false);
   const [busy,setBusy] = useState(false);
@@ -58,11 +60,38 @@ export default function ScanLabel() {
   const [family,setFamily] = useState('');
   const [result,setResult] = useState(null);
 
+  const reference = useMemo(() => raw && referenceLabel(text,products), [raw,text]);
+  const tokens = raw ? reviewTokens(text) : [];
+  function selectToken({index,value}) {
+    const field = editor.current;
+    // Some WebViews select the token without scrolling the textarea to it.
+    const measure = field.cloneNode(false);
+    measure.setAttribute('aria-hidden','true');
+    Object.assign(measure.style,{position:'absolute',visibility:'hidden',height:'1px',width:field.offsetWidth+'px'});
+    measure.value = field.value.slice(0,index+value.length);
+    field.after(measure);
+    const row = measure.scrollHeight;
+    measure.remove();
+    field.focus();
+    field.setSelectionRange(index,index+value.length);
+    field.scrollTop = Math.max(0,row-field.clientHeight/2-24);
+    field.scrollIntoView({block:'center'});
+  }
+  function pasteLabel(event) {
+    const input = event.currentTarget;
+    if (input.selectionEnd - input.selectionStart !== input.value.length) return;
+    const original = event.clipboardData.getData('text');
+    const section = extractIngredients(original);
+    if (!section || section.length > 4000 || section === original.trim()) return;
+    event.preventDefault();
+    setRaw(original); setText(section); setChecked(false); setResult(null);
+    setMessage('İçindekiler bölümünü ayırdık. Metni ambalajla karşılaştır.');
+  }
   useEffect(() => () => current.current?.abort(), []);
   function reset() {
     current.current?.abort();
     canvas.current.width = 0;
-    setZoom(false); setPreview(false);
+    setZoom(false); setPreview(false); setRaw('');
     setBusy(false); setMessage(''); setResult(null); setText(''); setChecked(false);
   }
   async function selectPhoto(e) {
@@ -82,9 +111,12 @@ export default function ScanLabel() {
     try {
       const data = await readPhoto(file, canvas.current, job.signal, setMessage);
       if (job.signal.aborted) return;
-      setPreview(true); setText(data.text);
+      setPreview(true); setRaw(data.raw); setText(data.text);
+      requestAnimationFrame(() => {
+        if (!job.signal.aborted && editor.current) editor.current.scrollTop = 0;
+      });
       setMessage(!data.text ? 'Yazı bulunamadı. Yakından tekrar çek.' : data.uncertain ?
-        'Bazı kelimeler net okunamadı. Özellikle E kodlarını kontrol et.' : 'Metin hazır. Eksik veya yanlış okunan kelimeleri düzelt.');
+        'Bazı kelimeler net okunamadı. Özellikle E kodlarını kontrol et.' : 'Metni ambalajla karşılaştır. Eksik veya yanlış okunan kelimeleri düzelt.');
     } catch (err) {
       if (!job.signal.aborted) setMessage(err.message?.startsWith('En fazla') ? err.message :
         'Fotoğraf okunamadı. Daha net bir fotoğraf dene veya metni elle gir.');
@@ -115,12 +147,32 @@ export default function ScanLabel() {
       </div>
       {preview && <button type="button" className="mb-2 text-sm font-semibold underline" onClick={()=>setZoom(!zoom)}>{zoom ? 'Ekrana sığdır' : 'Yazıyı büyüt'}</button>}
       <p role="status" className="font-medium">{message}</p>
+      {raw && <details className="mt-3 text-sm">
+        <summary className="cursor-pointer py-2 font-semibold">İlk okunan metni göster</summary>
+        <p className="max-h-52 overflow-y-auto whitespace-pre-wrap rounded-lg bg-white p-3">{raw}</p>
+      </details>}
       {(busy || message || text) && <button className="mt-3 text-sm font-semibold underline" type="button" onClick={() => {reset();setFamily('');}}>{busy ? 'Okumayı iptal et' : 'Temizle ve yeniden başla'}</button>}
     </div>
     <form onSubmit={analyze} className="grid min-w-0 gap-4">
       <label className="min-w-0 font-semibold">İçindekiler
-        <textarea className={field} rows="5" placeholder="Fotoğraftan okunan metin burada görünür. İstersen elle de yazabilirsin." required maxLength={4000} disabled={busy} value={text} onChange={e => {setText(e.target.value);setChecked(false);setResult(null);}}/>
+        <textarea ref={editor} onPaste={pasteLabel} className={field} rows="5" placeholder="Fotoğraftan okunan metin burada görünür. İstersen elle de yazabilirsin." required maxLength={4000} disabled={busy} value={text} onChange={e => {setText(e.target.value);setChecked(false);setResult(null);}}/>
       </label>
+      {tokens.length > 0 && <div className="rounded-xl border border-amber-200 bg-amber-50 p-3 text-sm text-amber-950">
+        <strong>Bu sayıları kontrol et</strong>
+        <p className="my-1">Yüzde işareti veya E kodu yanlış okunmuş olabilir. Metinde seçmek için dokun.</p>
+        <div className="flex flex-wrap gap-2">
+          {tokens.map(token => <button type="button" key={token.index} onClick={()=>selectToken(token)}
+            className="min-h-11 min-w-11 rounded-lg border border-amber-300 bg-white px-3 font-semibold">{token.value}</button>)}
+        </div>
+      </div>}
+      {reference && <details className="rounded-xl border border-green-200 bg-green-50 p-3">
+        <summary className="cursor-pointer font-semibold text-green-900">Benzer etiket · {reference.brand} {reference.name}</summary>
+        <p className="my-2 text-sm">Bu kayıt yalnızca karşılaştırma içindir. Ürün veya tarif farklı olabilir. Ambalajdaki metni esas al.</p>
+        <p className="mb-3 text-sm leading-6">{reference.ingredients.join(', ')}</p>
+        {reference.family && <button type="button" className={secondary} onClick={()=>{setFamily(reference.family);setResult(null);}}>
+          {reference.family} grubunu seç
+        </button>}
+      </details>}
       <label className="min-w-0 font-semibold">Benzerlerini bulmak için ürün grubu
         <select className={field} disabled={busy} value={family} onChange={e => {setFamily(e.target.value);setResult(null);}}>
           <option value="">Sadece içeriği incele</option>

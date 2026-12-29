@@ -22,7 +22,7 @@ const definitions = {
     ['Poligliserol polirisinoleat',476,'poligliserol polirisinolat','poligliserol polirisinoleatı'],
     ['Amonyum fosfatitler',442,'amonyum fosfatitleri'],
     ['Yağ asitlerinin mono ve digliseritlerinin mono ve diasetil tartarik asit esterleri','472e','mono ve diasetil tartarik asit esterleri'],
-    ['Lesitin',322,'lesitinler','ayçiçeği lesitinleri','ayçiçeği lesitini','soya lesitini'],
+    ['Lesitin',322,'lesitinler','ayçiçeği lesitinleri','ayçiçeği lesitini','ayçiçek lesitini','ayçiçek lesitinleri','soya lesitini'],
     ['Yağ asitlerinin mono ve digliseritleri',471,'mono ve digliseritler','mono ve digliserit','yağ asitlerinin mono ve digliseridleri'],
     ['Sodyum stearoil laktilat',481,'sodyum stearol 2 laktilat','sodyum stearoil 2 laktilat'],
   ],
